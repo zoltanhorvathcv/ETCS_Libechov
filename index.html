@@ -3665,7 +3665,7 @@ function pmToggleOrient(){
    v PM._vl, aby z něj četlo i tažení, gumička a vkládání. */
 function pmVLayout(list,availW){
   const rz=PM.rowZoom||1;
-  const colW=Math.round(200*rz), gap=Math.max(8,Math.round(18*rz)), pitch=colW+gap;
+  const colW=Math.round(290*rz), gap=Math.max(8,Math.round(18*rz)), pitch=colW+gap;
   const kidsOf={};
   list.forEach(p=>{if(p.parent)(kidsOf[p.parent]=kidsOf[p.parent]||[]).push(p)});
   const isBand={};
@@ -3757,7 +3757,7 @@ function pmGeomV(p,b){
   if(PM._nest&&pmNestOn()&&PM._nest[p.id])return PM._nest[p.id];
   const px=pmPx(), rz=PM.rowZoom||1;
   const y=L.head+PMV_TOP+(pmD(p.start)-b.t0)/PMDAY*px;
-  const h=Math.max(Math.max(12,24*Math.min(1,rz)),(pmD(p.end)-pmD(p.start))/PMDAY*px);
+  const h=Math.max(pmMinBoxH(rz),(pmD(p.end)-pmD(p.start))/PMDAY*px);
   const bd=L.bandOf[p.id];
   if(bd){const x=L.colX(bd.c0);return {x,y,w:L.colX(bd.c1)+L.colW-x,h}}
   return {x:L.laneX(p.lane||0),y,w:L.colW,h};
@@ -3952,7 +3952,7 @@ function pmRenderV(host,list,SK,rBefore){
     const lh=fs*1.22, lh2=fs2*1.24, tx=g.x+10;
     const per=Math.max(4,Math.floor((g.w-18-(hasKids?14:0))/(fs*0.53)));
     const per2=Math.max(4,Math.floor((g.w-18)/(fs2*0.52)));
-    let foot=[]; for(const v of pmFootVariants(p,g.w-18,fs2)){if(g.h>=fs+12+v.length*fs2*1.2+4){foot=v;break}}
+    let foot=[]; for(const v of pmFootVariants(p,g.w-18,fs2)){if(g.h>=fs+8+v.length*fs2*1.2+2){foot=v;break}}
     const rh=foot.length?foot.length*fs2*1.2+3:0;
     const bottom=g.y+g.h-5-rh;
     let y=g.y+4+fs, t='';
@@ -5506,6 +5506,7 @@ function pmRenderRibbon(host,p){
       <span class="rmeta">
         <span class="code">${p.id}</span><b title="${escXml(p.name)}">${escXml(p.name)}</b>${chip(p.status)}
         ${impactCountFor(p.id)?`<button class="btn ghost sm imp-pill" data-tip="Dopady změn\nU tohoto procesu jsou otevřené dopady (${impactCountFor(p.id)}). Kliknutím otevřete seznam dopadů." onclick="go('impact')">⚠ ${impactCountFor(p.id)}</button>`:''}
+        ${!p.parent?`<button class="btn ghost sm" data-tip="Nová paralelní dráha\nPřidá ve streamu novou dráhu (sloupec) s novým prázdným podprocesem; další streamy se o dráhu posunou. Termín začíná stejně jako stream, upravíte ho v pásu karet." onclick="pmAddLane('${p.id}')">＋ Dráha</button>`:''}
         ${pmKidsOf(p.id).length&&PM.focus!==p.id?`<button class="btn ghost sm" data-tip="Proklik do procesu\nZobrazí jen tento proces, jeho podprocesy a záhlaví streamu nad ním; ostatní streamy se skryjí. Zpět vedou tlačítko ◂ Všechny streamy nad plátnem nebo klávesa Esc. Údaje se nemění. Zkratka: dvojklik na proces." onclick="pmFocus('${p.id}')">🔍 Otevřít</button>`:''}
         ${(p.tasks||[]).length&&pmDepth(p)<PM_MAX_DEPTH-1?`<button class="btn ghost sm" data-tip="Úkoly → podprocesy\nKaždý úkol odpovědnosti tohoto procesu se stane podprocesem pod ním (název, termíny, gestor, řešitelé, stav). Úkoly se z procesu odeberou; jde vrátit tlačítkem Zpět." onclick="pmTasksToSubs('${p.id}')">↳ Úkoly na podprocesy</button>`:''}
         ${pmDepth(p)<PM_MAX_DEPTH-1?`<button class="btn ghost sm" title="Založit podproces pod tímto procesem" onclick="pmNewSub('${p.id}')">＋ Podproces</button>`:''}
@@ -5715,6 +5716,7 @@ function pmPlaceSub(parId,at,fromBtn){
 }
 function pmDeleteProcess(id){
   const p=pmById(id); if(!p)return;
+  if(!p.parent&&pmKidsOf(id).length){pmDeleteStream(id);return}         // stream se maže celý, podprocesy se nestanou novými streamy
   const kids=processes.filter(x=>x.parent===id).length;
   if(!confirm(`Smazat proces „${p.name}"?`+(kids?`\n${kids} podprocesů se přesune o úroveň výš.`:'')))return;
   histPush();
@@ -6207,7 +6209,22 @@ function pmDeleteLink(){
   renderPMap(); toast('Vazba smazána');
 }
 function pmDeleteSelected(){
-  const sel=pmSelProcs(); if(!sel.length)return;
+  const sel0=pmSelProcs(); if(!sel0.length)return;
+  /* vybraný stream (proces bez nadřazeného, s podprocesy) se maže celý, i s podprocesy */
+  const streams=sel0.filter(p=>!p.parent&&pmKidsOf(p.id).length);
+  if(streams.length){
+    const gone=new Set(streams.flatMap(r=>[r.id].concat(pmDescOf(r.id).map(q=>q.id))));
+    const rest=sel0.filter(p=>!gone.has(p.id));
+    const n=streams.reduce((a,r)=>a+1+pmDescOf(r.id).length,0);
+    if(!confirm(`Smazat ${streams.length===1?'stream „'+streams[0].name+'“':streams.length+' streamů'} včetně všech podprocesů (${n} položek)${rest.length?' a '+rest.length+' dalších vybraných procesů':''}?\nStreamy se přeskupí.`))return;
+    histPush();
+    streams.forEach(r=>{if(pmById(r.id))pmDropStream(r)});
+    rest.forEach(p=>{if(pmById(p.id)){const ids=new Set([p.id]);processes.forEach(q=>{if(ids.has(q.parent)){q.parent=p.parent||'';pmQueue(q)}});processes.splice(processes.indexOf(p),1);persistDelete('process',p)}});
+    pmRenumberScope(sel0[0].scope); PM.sel=[]; PM._vl=null; pmFlush(); renderPMap();
+    toast(`Smazáno ${n+rest.length} položek, streamy se přeskupily`);
+    return;
+  }
+  const sel=sel0;
   const names=sel.map(p=>p.name).join(', ');
   if(!confirm(sel.length===1?`Smazat proces „${names}"?`:`Smazat ${sel.length} vybraných procesů?\n${names}`))return;
   histPush();
@@ -6651,12 +6668,9 @@ function pmStreamDropShow(d){
 }
 /* Smazání celého streamu — kořen i všechny podprocesy, vazby na ně
    a jejich prázdné sloupce. Zbytek konceptu se přečísluje. */
-function pmDeleteStream(id){
-  const r=pmById(id); if(!r)return;
-  const vetev=[r].concat(pmDescOf(r.id));
-  if(!confirm(`Smazat stream „${r.name}" včetně ${vetev.length-1} podprocesů?\nVazby ostatních procesů na ně se odstraní.`))return;
-  histPush();
-  const ids=new Set(vetev.map(q=>q.id));
+/* Smaže stream včetně všech podprocesů, vazby na ně, jejich dráhy se uvolní a následující streamy se posunou. */
+function pmDropStream(r){
+  const vetev=[r].concat(pmDescOf(r.id)), ids=new Set(vetev.map(q=>q.id));
   const zbytek=processes.filter(q=>q.scope===r.scope&&!ids.has(q.id));
   const pouzite=new Set(zbytek.map(q=>q.lane||0));
   const volne=[...new Set(vetev.map(q=>q.lane||0))].filter(l=>!pouzite.has(l));
@@ -6669,9 +6683,30 @@ function pmDeleteStream(id){
   });
   vetev.forEach(q=>{processes.splice(processes.indexOf(q),1);persistDelete('process',q)});
   pmgroups.forEach((g,i)=>{if((g.members||[]).some(m=>ids.has(m))){g.members=g.members.filter(m=>!ids.has(m));persist('pmgroup',g,i)}});
+  /* výstupy: smazaní tvůrci se odeberou (hlavním se stane další) */
+  outputs.forEach((o,i)=>{
+    if((o.creators||[]).some(m=>ids.has(m))){o.creators=o.creators.filter(m=>!ids.has(m)); if(ids.has(o.main))o.main=o.creators[0]||''; persist('output',o,i)}
+  });
+  /* skupiny streamů a výběr zobrazení termínů */
+  const sc=r.scope==='map'?null:concepts.find(c=>'concept:'+c.id===r.scope);
+  const holder=r.scope==='map'?project:sc;
+  if(holder){
+    const gk=r.scope==='map'?'mapSGroups':'sgroups', dk=r.scope==='map'?'mapDatesIds':'datesIds';
+    if(holder[gk]){holder[gk].forEach(g=>{g.members=(g.members||[]).filter(m=>m!==r.id)});holder[gk]=holder[gk].filter(g=>g.members.length)}
+    if(holder[dk])holder[dk]=holder[dk].filter(m=>m!==r.id);
+    if(r.scope==='map')persistMeta(); else persist('concept',sc,concepts.indexOf(sc));
+  }
+  return vetev.length;
+}
+function pmDeleteStream(id){
+  const r=pmById(id); if(!r)return;
+  const n=pmDescOf(r.id).length;
+  if(!confirm(`Smazat stream „${r.name}" včetně ${n} podprocesů?\nStream zmizí celý a ostatní streamy se přeskupí. Vazby ostatních procesů na něj se odstraní.`))return;
+  histPush();
+  const k=pmDropStream(r);
   pmRenumberScope(r.scope);
   PM.sel=[]; PM._vl=null; pmFlush(); renderPMap();
-  toast(`Stream smazán (${vetev.length} položek)`);
+  toast(`Stream smazán (${k} položek) a streamy se přeskupily`);
 }
 function pmNewProcess(){
   if(PM.mode==='map'&&!processes.some(p=>p.scope==='map')){
@@ -9143,6 +9178,7 @@ const PM_TIPS_BTN={
  'pmNewProcess':'Přidat proces\nVe svislé ose vznikne proces ve vybraném streamu (když není nic označeno, aplikace se zeptá, ve kterém). Vzniká bez názvu a gestora a nikdy nepřekryje jiný proces.',
  'pmSGroupCreate':'Skupina streamů\nZ vybraných streamů (klik na záhlaví, Shift přidá další) vytvoří pojmenovanou skupinu. Ukáže se jako pás v záhlaví nad sloupci jejích streamů; pořadí streamů se nemění, nesousedící členy ukáže víc pásů téže skupiny a barvy. Klik na pás vybere všechny streamy skupiny, dvojklik ji přejmenuje. Zatím jen seskupení a pojmenování, návaznosti skupin se řeší později.',
  'pmCopyConcept':'Kopie varianty\nVytvoří úplnou kopii otevřené varianty: všechny procesy (s novými čísly záznamů, stejnou hierarchií a vazbami), výstupy, rámečky a skupiny streamů. Kopie není zdrojem mapy a otevře se hned k úpravám. Milníky zůstávají společné pro všechny varianty.',
+ 'pmAddLane':'Nová paralelní dráha\nPřidá ve streamu novou dráhu (sloupec) s novým prázdným podprocesem; další streamy se o dráhu posunou. Termín začíná stejně jako stream.',
  'pmNewStream':'Přidat stream\nNový sloupec (fáze) vpravo za ostatními, s vlastní barvou a dalším číslem a prvním podprocesem. Stávající streamy se nemění.',
  'pmOutOpen':'Výstupy\nSeznam výstupů varianty: dokumenty, schválení a zařízení, které procesy tvoří a jiné používají. U každého je hlavní tvůrce (★), další tvůrci a spotřebitelé. Datum výstupu se odvozuje z konce tvůrců; spotřebitel má začít až po něm. Výstupy se přidávají i v pásu karet procesu na kartě Výstupy.',
  'pmViewDialog':'Zobrazení varianty\nOtevře výběr ze tří zobrazení: časová osa s boxy, časová osa s odsazeným stromem (nadřazený proces je box s podprocesy uvnitř) a přehled stromem (tabulka). Jde jen o jiný pohled na tytéž údaje — nic se nemění, volba se ukládá k variantě. Přehled stromem zatím do PDF netiskne.',
@@ -9625,7 +9661,7 @@ function pmNestPlan(list,kidsOf){
 }
 function pmNestCompute(list,L,b){
   const px=pmPx(), rz=PM.rowZoom||1, top=L.head+PMV_TOP;
-  const minH=Math.max(12,24*Math.min(1,rz));
+  const minH=pmMinBoxH(rz);
   const out={}, pl=L.nest; if(!pl)return out;
   Object.keys(pl.nodes).forEach(id=>{
     const n=pl.nodes[id], ind=n.L*PMV_INDENT, x=L.colX(n.i)+ind;
@@ -9648,8 +9684,8 @@ function pmViewDialog(){
     <svg viewBox="0 0 86 54" width="86" height="54"><g fill="none" stroke="currentColor" stroke-width="1.6">${v.svg}</g></svg>
     <span><b>${v.t}${v.k===cur?' ✓':''}</b><small>${v.d}</small></span></button>`).join('')
     +`<label class="vchk"><input type="checkbox" ${pmRemainOn()?'checked':''} onchange="pmSetRemain(this.checked)"><span><b>Zbývající čas u procesů, které protíná dnešek</b><small>V boxu procesu se ukáže datum konce a kolik týdnů zbývá. Týká se jen procesů, kterými právě prochází čára dnes. Jen zobrazení, údaje se nemění.</small></span></label>`
-    +`<label class="vchk"><input type="checkbox" ${pmDatesOn()?'checked':''} onchange="pmSetDates(this.checked)"><span><b>Začátky a konce procesů ve vybraných streamech</b><small>Ve vybraných streamech ukáže v každém boxu začátek, konec a kolik týdnů zbývá do konce (u skončených procesů kolik uplynulo). Výběr streamů se pamatuje, kliknutí na plátno ho neruší. Texty se rezervují ve spodní části boxu, takže se nepřekrývají s názvem, popisem ani gestorem; do příliš nízkého boxu se nevejdou (data ukáže bublina po najetí myší).</small></span></label>`
-    +(pmDatesOn()?`<div class="vstreams"><div class="vsh">Streamy <a onclick="pmDatesAll(true)">všechny</a> · <a onclick="pmDatesAll(false)">žádný</a></div>${pmByNum(pmAll().filter(p=>!p.parent)).map(r=>`<label><input type="checkbox" ${pmDatesIds().includes(r.id)?'checked':''} onchange="pmDatesToggle('${r.id}',this.checked)"><span>${escXml(pmNumLabel(r)+' '+pmNameOf(r))}</span></label>`).join('')}</div>`:'');
+    +`<label class="vchk"><input type="checkbox" ${pmDatesOn()?'checked':''} onchange="pmSetDates(this.checked)"><span><b>Od–do, doba trvání a čas do konce u procesů</b><small>V každém boxu ukáže začátek, konec, dobu trvání a kolik týdnů zbývá do konce (u skončených procesů kolik uplynulo). Texty se rezervují ve spodní části boxu, takže se nepřekrývají s názvem, popisem ani gestorem; do příliš nízkého boxu se nevejdou (data ukáže bublina po najetí myší). Níže lze zobrazení omezit na vybrané streamy.</small></span></label>`
+    +(pmDatesOn()?`<div class="vstreams"><div class="vsh">Ve streamech <a onclick="pmDatesAll()">všechny (výchozí)</a></div>${pmByNum(pmAll().filter(p=>!p.parent)).map(r=>`<label><input type="checkbox" ${(!pmDatesIds().length||pmDatesIds().includes(r.id))?'checked':''} onchange="pmDatesToggle('${r.id}',this.checked)"><span>${escXml(pmNumLabel(r)+' '+pmNameOf(r))}</span></label>`).join('')}</div>`:'');
   $('#pm-view-modal').classList.add('open');
 }
 function pmSetRemain(on){
@@ -9663,25 +9699,19 @@ function pmDatesSave(){
 }
 function pmDatesTarget(){return PM.mode==='map'?project:pmConcept()}
 function pmSetDates(on){
-  const t=pmDatesTarget(); if(!t)return;
-  const K=PM.mode==='map'?['mapDates','mapDatesIds']:['dates','datesIds'];
-  if(on){
-    t[K[0]]=true;
-    if(!(t[K[1]]||[]).length){              // poprvé: streamy právě vybraných procesů, jinak všechny
-      const sel=[...new Set(PM.sel.map(id=>pmById(id)).filter(Boolean).map(q=>pmRootOf(q).id))];
-      t[K[1]]=sel.length?sel:pmAll().filter(p=>!p.parent).map(p=>p.id);
-    }
-  } else delete t[K[0]];
+  const t=pmDatesTarget(); if(!t)return; const K=PM.mode==='map'?'mapDatesOff':'datesOff';
+  if(on)delete t[K]; else t[K]=true;
   pmDatesSave(); renderPMap(); pmViewDialog();
 }
 function pmDatesToggle(id,on){
   const t=pmDatesTarget(); if(!t)return; const k=PM.mode==='map'?'mapDatesIds':'datesIds';
-  const set=new Set(t[k]||[]); if(on)set.add(id); else set.delete(id);
-  t[k]=[...set]; pmDatesSave(); renderPMap();
+  const roots=pmAll().filter(p=>!p.parent).map(p=>p.id);
+  const set=new Set((t[k]||[]).length?t[k]:roots); if(on)set.add(id); else set.delete(id);
+  t[k]=set.size===roots.length||!set.size?[]:[...set];        // všechny (nebo žádný) = výchozí „všechny“
+  pmDatesSave(); renderPMap(); pmViewDialog();
 }
-function pmDatesAll(on){
-  const t=pmDatesTarget(); if(!t)return; const k=PM.mode==='map'?'mapDatesIds':'datesIds';
-  t[k]=on?pmAll().filter(p=>!p.parent).map(p=>p.id):[]; pmDatesSave(); renderPMap(); pmViewDialog();
+function pmDatesAll(){
+  const t=pmDatesTarget(); if(!t)return; t[PM.mode==='map'?'mapDatesIds':'datesIds']=[]; pmDatesSave(); renderPMap(); pmViewDialog();
 }
 function pmSetView(v){
   $('#pm-view-modal').classList.remove('open');
@@ -10165,6 +10195,11 @@ function pmPendBar(){
     <button class="btn ghost sm" onclick="pmPendRevert()" title="Vrátit původní termíny (Esc)">↩ Vrátit</button>`;
   bar.style.display='flex';
 }
+/* nejmenší výška boxu: když se u procesů ukazují termíny a doba trvání, musí se do boxu vejít název a jeden řádek s nimi */
+function pmMinBoxH(rz){
+  const base=Math.max(12,24*Math.min(1,rz));
+  return (typeof pmDatesOn==='function'&&pmDatesOn()&&!PM.gallery)?Math.max(base,40*Math.min(1,Math.max(.6,rz))):base;
+}
 /* ================= DNEŠEK NA OSE + ZBÝVAJÍCÍ ČAS =================
    Čára dneška leží nad procesy (dřív ji boxy překryly). Volitelně se v procesech, které dnešek
    protíná, ukáže konec a kolik týdnů zbývá. */
@@ -10214,38 +10249,56 @@ function pmRemainText(info,x,y,w,fs,SK,anchorEnd){
 /* ---- popisky v boxu: začátek a konec ve vybraných streamech + zbývající čas ----
    Řádky se rezervují ve spodní části boxu (text procesu se zkrátí o jejich výšku), takže se nikdy
    nepřekrývají s názvem, popisem ani gestorem. Nevejde-li se, zkusí se kratší varianta, a nakonec nic. */
-const pmDatesOn=()=>PM.mode==='map'?!!project.mapDates:!!(pmConcept()&&pmConcept().dates);
+/* Od–do a doba trvání se ukazují u každého procesu (výchozí stav); volba v Zobrazení je vypne nebo omezí na vybrané streamy. */
+const pmDatesOn=()=>PM.mode==='map'?!project.mapDatesOff:!(pmConcept()&&pmConcept().datesOff);
 const pmDatesIds=()=>PM.mode==='map'?(project.mapDatesIds||[]):((pmConcept()||{}).datesIds||[]);
 function pmDatesSet(){
-  if(!pmDatesOn()||PM.print||PM.gallery)return null;
-  const st=new Set(pmDatesIds().filter(id=>{const q=pmById(id);return q&&!q.parent}));
-  return st.size?st:null;
+  if(!pmDatesOn()||PM.gallery)return null;
+  const ids=pmDatesIds().filter(id=>{const q=pmById(id);return q&&!q.parent});
+  return ids.length?new Set(ids):'ALL';
 }
-const pmDatesFor=p=>!!(PM._ds&&PM._ds.has((pmRootOf(p)||{}).id));
+const pmDatesFor=p=>!!PM._ds&&(PM._ds==='ALL'||PM._ds.has((pmRootOf(p)||{}).id));
+/* doba trvání včetně prvního i posledního dne */
+function pmDurText(p){
+  const n=pmDays(p.start,p.end)+1;
+  if(n<14)return `trvá ${n} ${pmPl(n,'den','dny','dnů')}`;
+  if(n<=182){const w=Math.round(n/7);return `trvá ${w} ${pmPl(w,'týden','týdny','týdnů')}`}
+  const m=Math.round(n/30.44);
+  if(m<24)return `trvá ${m} ${pmPl(m,'měsíc','měsíce','měsíců')}`;
+  const y=Math.round(n/365.25*10)/10, ys=String(y).replace('.',',');
+  return `trvá ${ys} ${y===1?'rok':(y<5?'roky':'let')}`;
+}
+/* Řádky ve spodní části boxu; text se skládá do řádků podle šířky, vynechávají se od nejméně důležitého. */
 function pmFootVariants(p,w,fs){
-  const sd=pmDatesFor(p), ri=sd?pmRestOf(p):pmRemainInfo(p);      // ve vybraných streamech týdny ke všem koncům
+  const sd=pmDatesFor(p), ri=sd?pmRestOf(p):pmRemainInfo(p);
   if((!ri&&!sd)||w<60)return [];
-  const fit=t=>w>=t.length*fs*0.53+8, L=(t,a)=>({t,a:!!a}), S=pmCz(p.start), E=pmCz(p.end), d1=`${S} → ${E}`;
-  const dl=fit(d1)?[L(d1)]:[L('od '+S),L('do '+E)];
+  const fit=t=>w>=t.length*fs*0.53+8, S=pmCz(p.start), E=pmCz(p.end), d1=`${S} → ${E}`;
+  const pack=units=>{
+    const lines=[]; let cur=null;
+    units.forEach(u=>{
+      if(cur&&fit(cur.t+' · '+u.t)){cur.t+=' · '+u.t; cur.a=cur.a&&!!u.a}
+      else{cur={t:u.t,a:!!u.a};lines.push(cur)}
+    });
+    return lines;
+  };
   if(sd){
-    const out=[];
-    if(ri){
-      const j=`${d1} · ${ri.rest}`;
-      out.push(fit(j)?[L(j)]:dl.concat([L(ri.rest,1)]));
-      out.push(dl);
-    } else out.push(dl);
+    const du=fit(d1)?[{t:d1}]:[{t:'od '+S},{t:'do '+E}], dur={t:pmDurText(p)};
+    const out=[pack(du.concat([dur],ri?[{t:ri.rest,a:1}]:[]))];
+    if(ri)out.push(pack(du.concat([dur])));
+    out.push(pack(du)); out.push(pack([dur]));
     return out;
   }
-  return [fit(ri.full)?[L(ri.full,1)]:[L(ri.end,1),L(ri.rest,1)],[L(ri.rest,1)]];
+  return [fit(ri.full)?[{t:ri.full,a:true}]:[{t:ri.end,a:true},{t:ri.rest,a:true}],[{t:ri.rest,a:true}]];
 }
-/* text pro jeden řádek (nadpis kontejneru, vodorovný box): datumy i zbývající čas v jednom řetězci */
+/* text pro jeden řádek (nadpis kontejneru, vodorovný box): datumy, trvání i zbývající čas v jednom řetězci */
 function pmFootInfo(p){
   const sd=pmDatesFor(p), ri=sd?pmRestOf(p):pmRemainInfo(p); if(!ri&&!sd)return null;
-  const d=`${pmCz(p.start)} → ${pmCz(p.end)}`;
-  if(sd)return {full:ri?`${d} · ${ri.rest}`:d,end:d,rest:ri?ri.rest:''};
+  if(sd){
+    const end=`${pmCz(p.start)} → ${pmCz(p.end)} · ${pmDurText(p)}`;
+    return {full:ri?`${end} · ${ri.rest}`:end,end,rest:ri?ri.rest:''};
+  }
   return ri;
 }
-
 /* svislá osa: text těsně pod čárou dneška, a nevejde-li se pod ni, nad ni; jinak se vynechá */
 function pmRemainTextV(info,x,w,fs,SK,ty,top,bottom){
   if(!info)return '';
@@ -10305,6 +10358,25 @@ function pmSGroupDelete(gid){
   const arr=pmSGroupsRef(), i=arr.findIndex(x=>x.id===gid); if(i<0)return;
   if(!confirm(`Zrušit skupinu „${arr[i].name}“? Streamy zůstanou beze změny.`))return;
   arr.splice(i,1); pmSGroupsSave(); PM._vl=null; renderPMap(); toast('Skupina zrušena');
+}
+/* ================= NOVÁ DRÁHA VE STREAMU =================
+   Dráha je sloupec (vodorovně řádek) uvnitř streamu, v němž běží procesy souběžně. Vznikne za poslední dráhou
+   streamu s novým prázdným podprocesem; následující streamy se o jednu dráhu posunou. */
+function pmAddLane(rootId){
+  const root=pmById(rootId); if(!root||root.parent){toast('Dráhu lze přidat jen ke streamu');return}
+  histPush();
+  const fam=[root].concat(pmDescOf(rootId)), nl=Math.max(...fam.map(q=>q.lane||0))+1;
+  processes.forEach(q=>{if(q.scope===root.scope&&!fam.includes(q)&&(q.lane||0)>=nl){q.lane=(q.lane||0)+1;if(q.scope==='map')q.mapEdited=true;pmQueue(q)}});
+  const start=root.start, end=pmClampDate(pmAdd(start,30));
+  const o={id:nextId('process'),scope:root.scope,name:pmJoinName(pmNextNum(root.id,root.scope),''),desc:'',gestor:'',cogestors:[],affected:[],
+    parent:root.id,state:root.state,status:'idle',start,end,lane:nl,links:[],msStart:[],msEnd:[],collapsed:false,tasks:[],inputs:[]};
+  if(root.scope==='map')o.mapEdited=true;
+  processes.push(o); root.collapsed=false; pmQueue(root);
+  persist('process',o,processes.length-1);
+  PM.sel=[o.id]; PM.tab='zaklad'; PM._vl=null;
+  pmRenumberScope(root.scope); pmFlush(); renderPMap();
+  toast(`Nová dráha ve streamu „${pmNameOf(root)||root.name}“ — doplňte název, gestora a termíny`);
+  setTimeout(()=>{const i=$('#pm-inspector input[data-k="name"]');if(i)i.focus()},30);
 }
 /* ================= PROKLIK DO PROCESU =================
    Proces s podprocesy lze „otevřít“: plátno ukáže jen jeho, jeho podprocesy a záhlaví
