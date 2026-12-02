@@ -23,3 +23,8 @@
   - úpravy skupin v kroku Zpět, tisk skupin v PDF po jednotlivých fázích,
   - skupina ve skupině (hierarchie skupin).
 
+
+## Úkoly uvnitř procesů vs. podprocesy (zatím neřešit)
+- Koncept „…final“: procesy 1.3 (5 úkolů se stejnými daty), 1.4 (2), 3.2 (2), 1.1.6 (2, 3. úroveň), 1.1.5 a 1.1.7 (úkol = duplicita procesu).
+- V Ganttu úkoly nejsou vidět; k převodu slouží tlačítko „↳ Úkoly na podprocesy“.
+- Čeká na rozhodnutí obsahu (souběžně/za sebou, rozdělení 1.4, zkrácení 3.2 po odvození termínů z podprocesů).
