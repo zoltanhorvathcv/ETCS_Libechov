@@ -3585,14 +3585,40 @@ const PM_COLORS=[['blue','#3D82C4','Modrá'],['green','#3ddc97','Zelená'],['ora
   ['red','#e2564a','Červená'],['cyan','#4fb8e8','Azurová']];
 const PM_COLOR_OPTS=[['','— bez barvy']].concat(PM_COLORS.map(([k,,l])=>[k,l]));
 function pmHex(key){const f=PM_COLORS.find(c=>c[0]===key);return f?f[1]:(key&&key[0]==='#'?key:null)}
+/* Odstín: procesy téhož streamu dostanou rozlišitelné odstíny barvy streamu (posun barevného tónu a jasu podle
+   pořadí procesu ve streamu); podprocesy mají odstín svého procesu. Vlastní barva procesu odstín přebíjí. */
+const PM_SHADE_H=[0,30,-30,60,-60,90,-90,120], PM_SHADE_L=[0,-.07,.07,-.04,.05,-.08,.08,0];
+function pmShadeHex(hex,i){
+  if(!hex||!/^#[0-9a-f]{6}$/i.test(hex)||!i)return hex;
+  const n=parseInt(hex.slice(1),16); let r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255;
+  const mx=Math.max(r,g,b), mn=Math.min(r,g,b); let h=0,sat=0,l=(mx+mn)/2;
+  if(mx!==mn){const d=mx-mn; sat=l>.5?d/(2-mx-mn):d/(mx+mn); h=mx===r?(g-b)/d+(g<b?6:0):(mx===g?(b-r)/d+2:(r-g)/d+4); h*=60}
+  sat=Math.max(sat,.3); const k=i%PM_SHADE_H.length; h=(h+PM_SHADE_H[k]+360)%360; l=Math.min(.78,Math.max(.32,l+PM_SHADE_L[k]));
+  const q=l<.5?l*(1+sat):l+sat-l*sat, p=2*l-q, f=t=>{t=(t+1)%1; t=t<0?t+1:t; return t<1/6?p+(q-p)*6*t:t<.5?q:t<2/3?p+(q-p)*(2/3-t)*6:p};
+  const hh=h/360, to=x=>Math.round(x*255).toString(16).padStart(2,'0');
+  return '#'+to(f(hh+1/3))+to(f(hh))+to(f(hh-1/3));
+}
 function pmColorOf(p){
   let cur=p,g=0;
   while(cur&&g++<8){
-    if(cur.color)return pmHex(cur.color);
+    if(cur.color){
+      const hex=pmHex(cur.color);
+      /* zděděno od streamu (kořene): proces v něm si vezme odstín podle svého pořadí */
+      if(cur!==p&&!cur.parent){
+        let a=p,gg=0; while(a&&a.parent&&a.parent!==cur.id&&gg++<8)a=pmById(a.parent);
+        if(a&&a.parent===cur.id){
+          const sib=processes.filter(x=>x.parent===cur.id&&x.scope===cur.scope).sort(pmNumCmp);
+          return pmShadeHex(hex,Math.max(0,sib.findIndex(x=>x.id===a.id)));
+        }
+      }
+      return hex;
+    }
     cur=cur.parent?pmById(cur.parent):null;
   }
   return null;
 }
+/* gestor a spolugestoři jako text */
+const pmCoNames=p=>(p.cogestors||[]).map(c=>actorName(c.who)).filter(Boolean);
 /* Rámečky — volné seskupení libovolných procesů; obdélník se sám
    přizpůsobuje poloze svých členů. */
 let pmgroups=[];
@@ -3922,6 +3948,9 @@ function pmRenderV(host,list,SK,rBefore){
         <path d="M ${g.x+3} ${g.y+9} V ${g.y+g.h-9}" stroke="${col}" stroke-width="3.2" stroke-linecap="round"/>
         <text x="${g.x+6}" y="${g.y-5}" font-size="11.5" font-weight="700" fill="${SK.ink}" font-family="Inter,sans-serif" stroke="${SK.bg}" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">${escXml(ttl)}</text>
         ${(()=>{const ri=pmFootInfo(p);return ri&&g.w>260?pmRemainText(ri,g.x+g.w-(PM.print?8:50),g.y-5,g.w,10.5,SK,true):''})()}
+        ${(()=>{const co=pmCoNames(p), txt=(glab?'Gestor: '+glab:'')+(co.length?(glab?' · ':'')+'Spolugestoři: '+co.join(', '):''); if(!txt)return '';
+          const used=6+ttl.length*6.6+16+(riC&&g.w>260?riC.full.length*5.6+10:0)+(PM.print?0:52), avail=g.w-used, max=Math.floor(avail/5.4);
+          if(max<14)return ''; return `<text x="${g.x+6+ttl.length*6.6+10}" y="${g.y-5}" font-size="10.5" fill="${SK.ink3}" font-style="italic" font-family="Inter,sans-serif" stroke="${SK.bg}" stroke-width="3" paint-order="stroke" stroke-linejoin="round" pointer-events="none">${escXml(txt.length>max?txt.slice(0,max-1)+'…':txt)}</text>`})()}
         ${!PM.print&&!document.body.classList.contains('pm-view')?`<text class="pmtog" data-tog="${p.id}" x="${g.x+g.w-14}" y="${g.y-5}" font-size="11" fill="${SK.ink2}" style="cursor:pointer">${p.collapsed?'▸':'▾'}</text>
         ${glab?`<circle class="pmgest" data-gid="${p.id}" cx="${g.x+g.w-34}" cy="${g.y-9}" r="6.5" fill="${SK.bg}" stroke="${SK.ink3}" stroke-width="1.1" style="cursor:pointer"/><text class="pmgest" data-gid="${p.id}" x="${g.x+g.w-34}" y="${g.y-6}" text-anchor="middle" font-size="8.5" font-weight="600" fill="${SK.ink2}" font-family="Inter,sans-serif" style="cursor:pointer">G</text>`:''}`:''}
         <rect class="pmgrip" data-grip="${p.id}" data-edge="start" x="${g.x}" y="${g.y-2}" width="${g.w}" height="8" fill="transparent" style="cursor:ns-resize"/>
@@ -3964,9 +3993,11 @@ function pmRenderV(host,list,SK,rBefore){
       y+=lh; if(last)break;
     }
     let text=`<text font-size="${fs}" font-weight="600" fill="${SK.ink}" font-family="Inter,sans-serif">${t}</text>`;
-    const glab=p.gestor?pmGestorLabel(p.gestor):'';
-    const gFits=glab&&bottom-(y-lh+fs*0.3)>=lh2;
-    const dEnd=gFits?bottom-lh2:bottom;
+    const glab=p.gestor?pmGestorLabel(p.gestor):'', cnm=pmCoNames(p);
+    const rline=[]; if(glab)rline.push('Gestor: '+glab); if(cnm.length)rline.push('Spolugestoři: '+cnm.join(', '));
+    const nResp=Math.min(rline.length,Math.max(0,Math.floor((bottom-(y-lh+fs*0.3))/lh2)));
+    const gFits=nResp>0;
+    const dEnd=bottom-nResp*lh2;
     if(p.desc){
       let yd=y-lh+fs*0.3+lh2, td='';
       const dl=pmWrap(p.desc,per2);
@@ -3978,8 +4009,8 @@ function pmRenderV(host,list,SK,rBefore){
       if(td)text+=`<text font-size="${fs2}" fill="${SK.ink3}" font-family="Inter,sans-serif">${td}</text>`;
     }
     if(gFits){
-      const gl=glab.length>per2?pmEllip(glab,per2):glab;
-      text+=`<text x="${tx}" y="${bottom}" font-size="${fs2}" fill="${SK.ink3}" font-family="Inter,sans-serif" font-style="italic">${escXml(gl)}</text>`;
+      /* nevejdou-li se oba řádky, zůstane gestor; dlouhý text se zkrátí a celý je v bublině */
+      text+=rline.slice(0,nResp).map((l,i)=>`<text x="${tx}" y="${bottom-(nResp-1-i)*lh2}" font-size="${fs2}" fill="${SK.ink3}" font-family="Inter,sans-serif" font-style="italic">${escXml(l.length>per2?pmEllip(l,per2):l)}</text>`).join('');
     } else if(glab&&!PM.print&&!document.body.classList.contains('pm-view')){
       const gx=g.x+g.w-(hasKids?26:11), gy=g.y+Math.min(g.h/2,11);
       text+=`<circle class="pmgest" data-gid="${p.id}" cx="${gx}" cy="${gy}" r="7" fill="${SK.bg}" stroke="${SK.ink3}" stroke-width="1.2" style="cursor:pointer"/>
@@ -4323,7 +4354,8 @@ function renderPMap(){
   };
   list.forEach(p=>{
     if(!p.gestor)return;
-    const glab=pmGestorLabel(p.gestor); if(!glab)return;
+    const glab0=pmGestorLabel(p.gestor); if(!glab0)return;
+    const co0=pmCoNames(p), glab=glab0+(co0.length?' · SG: '+co0.join(', '):'');
     const g=pmGeom(p,b), pl=plan[p.id];
     const gfs=Math.max(5,9*rz);
     if(pl&&pl.loc==='in'){
@@ -5391,7 +5423,7 @@ function pmRibbonField(p,k){
        neodpovídá tomu, co vidí ve formuláři. */
     if(k==='color'&&!v&&p.parent){
       const par=pmById(p.parent), pc=par&&PM_COLORS.find(c=>c[0]===par.color);
-      if(pc)opts=opts.map(([val,lab])=>val===''?[val,'— zděděno: '+pc[2]]:[val,lab]);
+      if(pc)opts=opts.map(([val,lab])=>val===''?[val,'— odstín streamu ('+pc[2]+')']:[val,lab]);
     }
     const extra=f.people?PERSON_OPT:'';
     const attrs=f.people?` data-prev="${esc(v)}" onchange="pmRibPerson(this,'${k}')"`:` onchange="pmRibSet('${k}',this.value)"`;
@@ -9263,7 +9295,7 @@ function pmFullTip(e){
     const p=pmById(g.dataset.id); if(!p)return false;
     if(g===PMTIP.cur)return true;
     pmTipHide(); PMTIP.cur=g; const pt={x:e.clientX,y:e.clientY};
-    const txt=[((pmNumLabel(p)?pmNumLabel(p)+' ':'')+(pmNameOf(p)||'(bez názvu)')),p.gestor?'Gestor: '+pmGestorLabel(p.gestor):'',pmCz(p.start)+' → '+pmCz(p.end)].filter(Boolean).join('\n');
+    const txt=[((pmNumLabel(p)?pmNumLabel(p)+' ':'')+(pmNameOf(p)||'(bez názvu)')),p.gestor?'Gestor: '+pmGestorLabel(p.gestor):'',pmCoNames(p).length?'Spolugestoři: '+pmCoNames(p).join(', '):'',pmCz(p.start)+' → '+pmCz(p.end)].filter(Boolean).join('\n');
     PMTIP.timer=setTimeout(()=>{if(PMTIP.cur===g)pmTipShow(g,txt,pt)},350);
     return true;
   }
