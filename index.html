@@ -1921,6 +1921,18 @@ Tip: můžete vložit i strukturovaný výstup, který jste si ručně připravi
   </div>
 </div>
 
+<div class="modal-veil" id="pm-autost" style="z-index:300">
+  <div class="modal" style="width:560px">
+    <h3>Nastavit stav „Probíhá“?</h3>
+    <div style="font-size:13px;line-height:1.55;color:var(--text2)">Dnešní den (<b id="pm-as-date"></b>) leží v době trvání těchto procesů, ale mají stav „Plánováno“. Po potvrzení se jejich stav změní na <b>Probíhá</b>.</div>
+    <div id="pm-as-list" style="margin-top:12px;max-height:46vh;overflow-y:auto;border:1px solid var(--border);border-radius:9px"></div>
+    <div class="m-actions">
+      <button class="btn ghost" onclick="pmAutoStClose()">Storno</button>
+      <button class="btn primary" id="pm-as-ok" onclick="pmAutoStOk()">OK</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-veil" id="save-fail" style="z-index:400">
   <div class="modal" style="width:480px;border-color:rgba(255,92,106,.6)">
     <h3 style="color:#ff7a86">⚠ Změny se neuložily</h3>
@@ -4191,6 +4203,7 @@ function renderPMap(){
     return;
   }
   pmFocusValid(); pmDeriveDates(); pmSyncControls(); pmFocusBar(); pmPendBar(); PM._ds=pmDatesSet();
+  setTimeout(pmAutoStatus,0);
   host.classList.toggle('pm-placing',!!PM.placing);
   const list=pmVisible(), b=pmBounds(list), px=pmPx(), head=pmHeadH();
   /* pruhy i mřížka vyplní celou viditelnou plochu, ne jen výšku obsahu */
@@ -10471,6 +10484,33 @@ function pmOutMarksSVG(list,b,vert,SK){
   return s;
 }
 /* ---- odvozené termíny nadřazených procesů ---- */
+/* ================= AUTOMATICKÝ STAV „PROBÍHÁ“ =================
+   Proces, jehož doba Od–Do zahrnuje dnešní den a který je dosud „Plánováno“, se po otevření mapy
+   nabídne ke změně na „Probíhá“. Nic se nemění samo — změna proběhne až po OK v dialogu.
+   Storno se pamatuje do konce dne a pro daný koncept/mapu, aby se aplikace neptala pořád dokola. */
+PM._asAsked=PM._asAsked||{}; PM._asList=[];
+function pmAutoStCands(){
+  const sc=pmScope(), t=TODAY;
+  return processes.filter(p=>p.scope===sc&&(p.status||'idle')==='idle'&&p.start&&p.end&&p.start<=t&&t<=p.end);
+}
+function pmAutoStatus(){
+  if(PM.print||PM.gallery||PM.pend||pmDrag)return;
+  if($('#pm-autost').classList.contains('open'))return;
+  const key=pmScope()+'|'+TODAY; if(PM._asAsked[key])return;
+  const c=pmAutoStCands(); if(!c.length)return;
+  PM._asAsked[key]=1; PM._asList=c.map(p=>p.id);
+  $('#pm-as-date').textContent=pmCz(TODAY);
+  $('#pm-as-list').innerHTML=c.map(p=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 12px;border-bottom:1px solid var(--border);font-size:13px"><span>${esc(p.name)}</span><span style="color:var(--text3);white-space:nowrap">${esc(pmCz(p.start))} – ${esc(pmCz(p.end))}</span></div>`).join('');
+  $('#pm-autost').classList.add('open');
+}
+function pmAutoStClose(){$('#pm-autost').classList.remove('open')}
+function pmAutoStOk(){
+  const list=PM._asList.map(pmById).filter(p=>p&&(p.status||'idle')==='idle');
+  pmAutoStClose(); if(!list.length)return;
+  histPush();
+  list.forEach(p=>{p.status='track';if(p.scope==='map')p.mapEdited=true;pmQueue(p)});
+  renderPMap(); toast('Stav „Probíhá“ nastaven u '+list.length+' procesů');
+}
 function pmDeriveDates(){
   const kids={}, done={}; let n=0;
   processes.forEach(p=>{if(p.parent)(kids[p.parent]=kids[p.parent]||[]).push(p)});
