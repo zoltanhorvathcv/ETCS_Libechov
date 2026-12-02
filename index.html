@@ -447,6 +447,27 @@ body.pm-tdrag,body.pm-tdrag *{cursor:grabbing!important;user-select:none}
 .oiss{display:flex;flex-wrap:wrap;gap:10px;font-size:12px}.oiss .error{color:#ff5c6a}.oiss .warn{color:#f2b84b}.oiss .info{color:var(--text3)}
 .oempty{padding:26px;text-align:center;color:var(--text3);font-size:13px}
 .pmout:hover path{stroke-width:2.4}
+.gantt{background:#fff;color:#1b2233;font:12px Inter,sans-serif;position:relative;margin:0 0 14px}
+.gantt .gh{position:sticky;top:0;z-index:7;display:flex;background:#f1f4fa;border-bottom:2px solid #c3cada}
+.gantt .gr{display:flex;border-bottom:1px solid #e8ebf2;background:#fff;cursor:pointer;position:relative}
+.gantt .gr.alt{background:#fafbfe}.gantt .gr.gd0{background:#e9eef8;font-weight:700}.gantt .gr:hover{background:#f2f6ff}.gantt .gr.sel{background:#fff1e8;box-shadow:inset 0 0 0 2px #ff5200}
+.gantt .gl{position:sticky;left:0;z-index:6;display:flex;flex:none;background:inherit;box-shadow:2px 0 0 #d5dae6}
+.gantt .gh .gl{z-index:8;background:#f1f4fa}
+.gantt .gl>span{display:flex;align-items:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 6px;border-right:1px solid #eceff5;box-sizing:border-box;flex:none}
+.gantt .gname{gap:5px}.gantt .gtxt{overflow:hidden;text-overflow:ellipsis}.gantt .gnum{font-family:var(--mono,monospace);font-size:11px;color:#5b6784;flex:none}
+.gantt .gdot{width:9px;height:9px;border-radius:50%;flex:none}.gantt .gsp{width:16px;flex:none}
+.gantt .tr-tog{width:16px;height:16px;flex:none;background:none;border:0;color:#44506b;cursor:pointer;padding:0;font-size:12px}
+.gantt .gth{font-weight:700;color:#3b4660;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.gantt .gchip{color:#fff;font-weight:600;font-size:10.5px;padding:2px 7px;border-radius:9px}
+.gantt .gtm{position:relative;flex:none}
+.gantt .gtmh{display:flex;flex-direction:column}.gantt .gyr,.gantt .gmr{display:flex;height:24px}
+.gantt .gy{box-sizing:border-box;border-right:1px solid #b9c1d1;border-bottom:1px solid #d5dae6;text-align:left;padding:4px 6px;font-weight:700;color:#2a3450;overflow:hidden;white-space:nowrap}
+.gantt .gm{box-sizing:border-box;border-right:1px solid #dfe3ec;text-align:center;padding:5px 0;color:#5b6784;font-size:11px;overflow:hidden;white-space:nowrap}
+.gantt .gb{position:absolute;display:block;box-sizing:border-box;text-align:center;font-style:normal;font-size:11px;font-weight:700;line-height:16px;z-index:3}
+.gantt .gb0{height:10px;top:9px;border-radius:2px}.gantt .gb1{height:16px;top:6px;border-radius:3px}.gantt .gb2{height:14px;top:7px;border-radius:3px;border:1px solid;line-height:12px}
+.gantt .glayer{position:absolute;pointer-events:none;z-index:4}
+.gtools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;position:sticky;left:0;width:max-content;max-width:100%}
+.gtools .gcols{display:flex;gap:10px;align-items:center;font-size:12px;color:var(--text2)}.gtools .gcols label{display:flex;gap:4px;align-items:center;text-transform:none;letter-spacing:0;font-size:12px;cursor:pointer}.gtools .gcols input{width:14px;height:14px;padding:0;accent-color:var(--accent)}
 .pm-tree{padding:0 0 14px;font-size:12.5px;min-width:960px}
 .tr-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;position:sticky;top:0;z-index:3;background:var(--panel2,#161b23);border-bottom:1px solid var(--border)}
 .tr-tools .tr-sp{flex:1}.tr-hint{font-size:11px;color:var(--text3);margin-left:6px}.tr-lv{font-size:11px;color:var(--text3);display:inline-flex;align-items:center;gap:4px}
@@ -4189,7 +4210,7 @@ function renderPMap(){
     pmRenderLegend();
     return;
   }
-  if(pmTreeOn()){pmRenderTree(host);return}
+  if(pmTreeOn()){pmGanttOn()?pmRenderGantt(host):pmRenderTree(host);return}
   if(pmVert()){pmRenderV(host,list,SK,rBefore);return}
 
   let s=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
@@ -4687,8 +4708,8 @@ function pmSyncControls(){
   const ob=$('#pm-orient');
   if(ob){const v=pmVert(); ob.classList.toggle('on',v); ob.textContent=v?'↔ Vodorovná osa':'↕ Svislá osa'}
   const tr=pmTreeOn(), tb=$('#pm-tree');
-  if(tb){const vm=pmViewMode();tb.classList.toggle('on',vm!=='');tb.textContent='👁 '+(vm==='tree'?'Přehled stromem':(vm==='nest'?'Osa + strom':'Osa + boxy'))}
-  ['pm-orient','pm-zoom','pm-unit','pm-axis'].forEach(id=>{const el=$('#'+id);if(el)el.style.display=tr?'none':''});
+  if(tb){const vm=pmViewMode();tb.classList.toggle('on',vm!=='');tb.textContent='👁 '+(vm==='tree'?'Přehled stromem':(vm==='gantt'?'Gantt':(vm==='nest'?'Osa + strom':'Osa + boxy')))}
+  ['pm-orient','pm-zoom','pm-unit','pm-axis'].forEach(id=>{const el=$('#'+id);if(el)el.style.display=(tr&&!(pmGanttOn()&&(id==='pm-zoom'||id==='pm-unit')))?'none':''});
   const sb2=$('#pm-newstream'); if(sb2)sb2.style.display=(pmVert()&&!tr)?'':'none';
   const sg2=$('#pm-sgroup'); if(sg2)sg2.style.display=(pmVert()&&!tr)?'':'none';
   document.querySelectorAll('#pm-mode button').forEach(b=>b.classList.toggle('on',b.dataset.m===PM.mode));
@@ -4726,6 +4747,7 @@ function pmZoomReset(){PM.zoom=1;PM.rowZoom=1;renderPMap()}
    do šířky viditelného plátna najednou, a posune se na začátek. Funguje
    nad tím, co je zrovna otevřené — koncept i procesní mapa sdílejí kód. */
 function pmFitAll(){
+  if(pmGanttOn()){pmGanttFit();return}
   const host=$('#pm-canvas'); if(!host)return;
   const list=pmVisible(); if(!list.length){toast('Plátno je prázdné');return}
   PM.padL=PM.padR=0; PM.padTop=1;          // přizpůsobit se má obsahu, ne dorolovanému prázdnu
@@ -5801,7 +5823,7 @@ function pmLocal(cx,cy){
 }
 function pmPointerDown(e){
   const host=$('#pm-canvas');
-  if(pmTreeOn()&&e.target.closest&&e.target.closest('.pm-tree'))return;     // strom si klikání řeší sám
+  if(pmTreeOn()&&e.target.closest&&e.target.closest('.pm-tree,.gantt,.gtools'))return;     // strom a Gantt si klikání řeší samy
   if(PM.placing){                       // probíhá vkládání podprocesu
     e.preventDefault();
     const par=PM.placing; PM.placing=null;
@@ -6178,6 +6200,15 @@ function pmKeyUp(e){
 }
 /* Ctrl+kolečko = zoom, s udržením data pod kurzorem */
 function pmWheel(e){
+  if(pmGanttOn()&&(e.ctrlKey||e.metaKey)&&PM._g){      // Gantt: Ctrl + kolečko mění měřítko osy, datum pod kurzorem zůstává
+    e.preventDefault();
+    const host=$('#pm-canvas'), rect=host.getBoundingClientRect(), atX=e.clientX-rect.left, g=PM._g;
+    const day=g.t0+((host.scrollLeft+atX-g.LW)/g.px)*PMDAY;
+    PM.zoom=Math.min(8,Math.max(.04,PM.zoom*((e.deltaY||e.deltaX)<0?1.15:1/1.15)));
+    renderPMap();
+    host.scrollLeft=Math.max(0,PM._g.LW+(day-PM._g.t0)/PMDAY*PM._g.px-atX);
+    return;
+  }
   if(pmTreeOn())return;       // ve stromu se jen posouvá
   if(!(e.ctrlKey||e.metaKey)){pmGrowSpanOnWheel(e);return}
   e.preventDefault();
@@ -9283,7 +9314,7 @@ function pmClippedText(f){
 }
 function pmFullTip(e){
   const tgt=e.target; if(!tgt||!tgt.closest)return false;
-  const g=tgt.closest('.pmb[data-id],.pmvh[data-id],.tr[data-id]');
+  const g=tgt.closest('.pmb[data-id],.pmvh[data-id],.tr[data-id],.gr[data-id]');
   if(g){
     if(typeof pmDrag!=='undefined'&&pmDrag)return true;
     const p=pmById(g.dataset.id); if(!p)return false;
@@ -9701,6 +9732,8 @@ const PM_VIEWS=[
    svg:'<rect x="6" y="6" width="22" height="16" rx="3"/><rect x="32" y="14" width="22" height="22" rx="3"/><rect x="6" y="28" width="22" height="14" rx="3"/><rect x="58" y="6" width="22" height="28" rx="3"/>'},
   {k:'nest',t:'Časová osa — odsazený strom',d:'Svisle plyne čas, vodorovně jsou streamy. Nadřazený proces je ohraničený box s nadpisem nad horní hranou a v jeho těle jsou odsazené podprocesy. Vyžaduje svislou osu.',
    svg:'<rect x="6" y="8" width="74" height="40" rx="4"/><rect x="18" y="14" width="56" height="12" rx="2"/><rect x="18" y="30" width="30" height="14" rx="2"/><rect x="52" y="30" width="22" height="14" rx="2"/>'},
+  {k:'gantt',t:'Ganttův diagram',d:'Řádky: stream → proces → podproces; sloupce Od, Do, Trvání, Gestor, Spolugestor, Stav; vpravo vodorovná časová osa (roky, měsíce) na bílém podkladu, procesy v barvě streamu a podprocesy světlejší, šipky návazností. Lze vytisknout do PDF.',
+   svg:'<rect x="4" y="6" width="26" height="6" rx="1" fill="currentColor" opacity=".3"/><rect x="36" y="6" width="40" height="6" rx="1"/><rect x="4" y="18" width="26" height="6" rx="1" fill="currentColor" opacity=".3"/><rect x="44" y="18" width="30" height="6" rx="1"/><rect x="4" y="30" width="26" height="6" rx="1" fill="currentColor" opacity=".3"/><rect x="52" y="30" width="26" height="6" rx="1"/><rect x="4" y="42" width="26" height="6" rx="1" fill="currentColor" opacity=".3"/><rect x="36" y="42" width="30" height="6" rx="1"/>'},
   {k:'tree',t:'Přehled stromem',d:'Tabulka všech procesů jako odsazený strom (streamy pod sebou) s malou lištou času, gestorem a vazbami. Vhodné pro přehled a přesouvání procesů.',
    svg:'<rect x="6" y="6" width="74" height="7" rx="2"/><rect x="16" y="18" width="64" height="7" rx="2"/><rect x="26" y="30" width="54" height="7" rx="2"/><rect x="16" y="42" width="64" height="7" rx="2"/>'}
 ];
@@ -9749,13 +9782,177 @@ function pmSetView(v){
   else{const c=pmConcept(); if(!c)return; if(v)c.view=v; else delete c.view; c.touched=new Date().toISOString(); persist('concept',c,concepts.indexOf(c))}
   PM.sel=PM.sel.slice(0,1); PM._vl=null; PM._nest=null;
   renderPMap();
+  if(v==='gantt')pmGanttFit();
   toast('Zobrazení: '+(PM_VIEWS.find(x=>x.k===v)||PM_VIEWS[0]).t);
+}
+
+/* ================= GANTTŮV DIAGRAM =================
+   Řádky tvoří hierarchie stream → proces → podproces, sloupce Od, Do, Trvání, Gestor, Spolugestor a Stav;
+   vpravo je vodorovná časová osa (roky, měsíce) na bílém podkladu. Procesy mají barvu streamu (odstín), podprocesy
+   jsou o něco světlejší. Šipky ukazují návaznosti (např. průkaz způsobilosti až po dokončení přezkoušení). */
+const PM_GSTATUS={done:['Hotovo','#1f9d63'],track:['Probíhá','#2b6fd6'],idle:['Plánováno','#7a869a'],risk:['Ohroženo','#e08a00'],blocked:['Blokováno','#d13b3b'],replanned:['Přeplánováno','#8a5cd6']};
+const PM_GMON=['led','úno','bře','dub','kvě','čvn','čvc','srp','zář','říj','lis','pro'];
+const PM_GCOLS=[['od','Od',76],['do','Do',76],['dur','Trvání',66],['g','Gestor',170],['sg','Spolugestor',180],['st','Stav',92]];
+const pmGanttHide=()=>PM.mode==='map'?(project.mapGHide||[]):((pmConcept()||{}).gHide||[]);
+const pmGanttLinksOn=()=>PM.mode==='map'?!project.mapGNoLinks:!(pmConcept()&&pmConcept().gNoLinks);
+function pmMixHex(hex,to,t){
+  if(!/^#[0-9a-f]{6}$/i.test(hex||''))return hex||'#8b97b1';
+  const a=parseInt(hex.slice(1),16), b=parseInt(to.slice(1),16), m=(x,y)=>Math.round(x+(y-x)*t);
+  const r=m(a>>16&255,b>>16&255), g=m(a>>8&255,b>>8&255), bl=m(a&255,b&255);
+  return '#'+((1<<24)+(r<<16)+(g<<8)+bl).toString(16).slice(1);
+}
+const pmLum=hex=>{const n=parseInt((hex||'#888888').slice(1),16);return (0.299*(n>>16&255)+0.587*(n>>8&255)+0.114*(n&255))/255};
+function pmDurShort(p){
+  const n=pmDays(p.start,p.end)+1;
+  if(n<14)return n+' d';
+  if(n<=182)return Math.round(n/7)+' týd.';
+  return Math.round(n/30.44)+' měs.';
+}
+function pmGanttRows(){
+  const T=pmTreeBuild(), rows=[];
+  const walk=(p,d)=>{const ks=T.kids[p.id]||[]; rows.push({p,d,ks:ks.length,open:!p.collapsed}); if(!p.collapsed)ks.forEach(k=>walk(k,d+1))};
+  T.roots.forEach(r=>walk(r,0));
+  return rows;
+}
+/* rozsah osy: od 1. dne měsíce prvního začátku po první den měsíce za posledním koncem */
+function pmGanttRange(){
+  const all=pmAll(); if(!all.length)return null;
+  const mn=Math.min(...all.map(p=>pmD(p.start))), mx=Math.max(...all.map(p=>pmD(p.end)));
+  const a=new Date(mn), b=new Date(mx);
+  return {t0:Date.UTC(a.getUTCFullYear(),a.getUTCMonth(),1),t1:Date.UTC(b.getUTCFullYear(),b.getUTCMonth()+1,1)};
+}
+function pmGanttHTML(opt){
+  opt=opt||{}; const print=!!opt.print, RH=28, HH=48;
+  const rows=pmGanttRows(), R=pmGanttRange();
+  if(!rows.length||!R)return '<div class="pm-empty"><b>Není co zobrazit</b>Varianta nemá žádné procesy.</div>';
+  const hide=pmGanttHide(), cols=PM_GCOLS.filter(c=>!hide.includes(c[0])), NW=print?300:330;
+  const LW=NW+cols.reduce((a,c)=>a+c[2],0);
+  const span=(R.t1-R.t0)/PMDAY, px=opt.px||(print?1000/span:pmPx()), TW=Math.max(240,Math.round(span*px));
+  const X=t=>(t-R.t0)/PMDAY*px;
+  const sel=new Set(PM.sel), allp=pmAll();
+  /* hlavička: roky a měsíce */
+  let months='', years='', yFrom=null, yStart=0;
+  for(let t=R.t0;t<R.t1;){
+    const d=new Date(t), y=d.getUTCFullYear(), mo=d.getUTCMonth(), nt=Date.UTC(y,mo+1,1), w=(nt-t)/PMDAY*px;
+    months+=`<span class="gm" style="width:${w.toFixed(2)}px">${w>=30?PM_GMON[mo]:(w>=15?(mo+1):'')}</span>`;
+    if(yFrom!==y){if(yFrom!==null)years+=`<span class="gy" style="width:${(X(t)-yStart).toFixed(2)}px">${yFrom}</span>`; yFrom=y; yStart=X(t)}
+    t=nt;
+  }
+  years+=`<span class="gy" style="width:${(TW-yStart).toFixed(2)}px">${yFrom}</span>`;
+  /* svislá mřížka měsíců a let */
+  let grid='';
+  for(let t=R.t0;t<R.t1;){
+    const d=new Date(t), y=d.getUTCFullYear(), mo=d.getUTCMonth(), x=X(t);
+    grid+=`<line x1="${x.toFixed(1)}" y1="0" x2="${x.toFixed(1)}" y2="${rows.length*RH}" stroke="${mo===0?'#b9c1d1':'#e3e7ef'}" stroke-width="1"/>`;
+    t=Date.UTC(y,mo+1,1);
+  }
+  const todayT=pmD(TODAY), tx=todayT>=R.t0&&todayT<R.t1?X(todayT):null;
+  /* řádky */
+  const idx={}; rows.forEach((r,i)=>idx[r.p.id]=i);
+  const body=rows.map((r,i)=>{
+    const p=r.p, d=r.d, st=PM_GSTATUS[p.status]||PM_GSTATUS.idle, col=pmColorOf(p)||'#8b97b1';
+    const s0=X(pmD(p.start)), w=Math.max(4,X(pmD(p.end)+PMDAY)-s0);
+    let bar;
+    if(d===0){const c=pmMixHex(col,'#000000',.3); bar=`<i class="gb gb0" style="left:${s0.toFixed(1)}px;width:${w.toFixed(1)}px;background:${c}"></i>`}
+    else if(d===1){bar=`<i class="gb gb1" style="left:${s0.toFixed(1)}px;width:${w.toFixed(1)}px;background:${col};color:${pmLum(col)>.62?'#1b2233':'#fff'}">${p.status==='done'&&w>16?'✓':''}</i>`}
+    else{const c=pmMixHex(col,'#ffffff',.42); bar=`<i class="gb gb2" style="left:${s0.toFixed(1)}px;width:${w.toFixed(1)}px;background:${c};border-color:${pmMixHex(col,'#ffffff',.18)};color:${pmLum(c)>.62?'#1b2233':'#fff'}">${p.status==='done'&&w>16?'✓':''}</i>`}
+    const co=pmCoNames(p);
+    const cell={
+      od:pmCz(p.start), do:pmCz(p.end), dur:pmDurShort(p),
+      g:escXml(p.gestor?pmGestorLabel(p.gestor):'—'), sg:escXml(co.length?co.join(', '):'—'),
+      st:`<b class="gchip" style="background:${st[1]}">${st[0]}</b>`
+    };
+    const left=`<div class="gl"><span class="gname" style="width:${NW}px;padding-left:${8+d*16}px">${r.ks?`<button type="button" class="tr-tog" onclick="event.stopPropagation();pmTreeToggle('${p.id}')" title="${r.open?'Sbalit':'Rozbalit'} (${r.ks})">${r.open?'▾':'▸'}</button>`:'<i class="gsp"></i>'}<i class="gdot" style="background:${col}"></i><span class="gnum">${escXml(pmNumLabel(p)||'')}</span><span class="gtxt" title="${escXml(pmNameOf(p)||'')}">${escXml(pmNameOf(p)||'(bez názvu)')}</span></span>${cols.map(c=>`<span class="gc" style="width:${c[2]}px" title="${c[0]==='g'||c[0]==='sg'?cell[c[0]].replace(/<[^>]+>/g,''):''}">${cell[c[0]]}</span>`).join('')}</div>`;
+    return `<div class="gr gd${Math.min(d,2)}${i%2?' alt':''}${sel.has(p.id)?' sel':''}" data-id="${p.id}" style="height:${RH}px" onclick="pmTreeClick(event,'${p.id}')" ondblclick="pmTreeDbl('${p.id}')">${left}<div class="gtm" style="width:${TW}px">${bar}</div></div>`;
+  }).join('');
+  /* návaznosti */
+  let arrows='';
+  if(pmGanttLinksOn()&&!print||print&&opt.links){
+    const Yc=i=>i*RH+RH/2;
+    rows.forEach(r=>(r.p.links||[]).forEach(l=>{
+      const a=allp.find(q=>q.id===l.from); if(!a||!(a.id in idx))return;
+      const q=r.p, ia=idx[a.id], iq=idx[q.id];
+      const type=l.type||'FS';
+      const x1=type==='SS'?X(pmD(a.start)):X(pmD(a.end)+PMDAY), x2=type==='FF'?X(pmD(q.end)+PMDAY):X(pmD(q.start));
+      const y1=Yc(ia), y2=Yc(iq), bad=typeof pmViolated==='function'&&pmViolated(l,q);
+      const xm=Math.max(x1,x2)>=0?x1+6:x1;
+      let d;
+      if(type==='FS'&&x2>=x1+12)d=`M${x1} ${y1} H${x1+6} V${y2} H${x2}`;
+      else{const ym=y2>y1?y2-RH/2+3:y2+RH/2-3; d=`M${x1} ${y1} H${x1+6} V${ym} H${x2-6} V${y2} H${x2}`}
+      arrows+=`<path d="${d}" fill="none" stroke="${bad?'#d13b3b':'#6b7894'}" stroke-width="1.2" ${l.type?'':'stroke-dasharray="3 3"'} marker-end="url(#gar${bad?'b':''})"/>`;
+    }));
+  }
+  const head=`<div class="gh" style="height:${HH}px"><div class="gl"><span class="gname gth" style="width:${NW}px">Stream · proces · podproces</span>${cols.map(c=>`<span class="gc gth" style="width:${c[2]}px">${c[1]}</span>`).join('')}</div><div class="gtm gtmh" style="width:${TW}px"><div class="gyr">${years}</div><div class="gmr">${months}</div></div></div>`;
+  const svgH=rows.length*RH;
+  const layer=`<svg class="glayer" width="${TW}" height="${svgH}" style="left:${LW}px;top:${HH}px" xmlns="http://www.w3.org/2000/svg"><defs>
+      <marker id="gar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6b7894"/></marker>
+      <marker id="garb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#d13b3b"/></marker></defs>
+    ${grid}${arrows}${tx!=null?`<line x1="${tx.toFixed(1)}" y1="0" x2="${tx.toFixed(1)}" y2="${svgH}" stroke="#ff5200" stroke-width="2" stroke-dasharray="6 3"/>`:''}</svg>`;
+  PM._g={t0:R.t0,t1:R.t1,LW,px};
+  const zoom=print?`zoom:${(1500/(LW+TW)).toFixed(3)};`:'';
+  return `<div class="gantt${print?' gprint':''}" style="width:${LW+TW}px;${zoom}">${head}${body}${layer}</div>`;
+}
+function pmGanttTools(){
+  const edit=document.body.classList.contains('editing'), hide=pmGanttHide();
+  return `<div class="tr-tools gtools">
+    <button class="btn ghost sm" onclick="pmTreeAll(false)" data-tip="Rozbalit vše\\nZobrazí všechny úrovně podprocesů.">⊞ Rozbalit vše</button>
+    <button class="btn ghost sm" onclick="pmTreeAll(true)" data-tip="Sbalit vše\\nZůstanou jen streamy.">⊟ Sbalit vše</button>
+    <span class="tr-lv">Úroveň: <button class="btn ghost sm" onclick="pmTreeLevel(1)">1</button><button class="btn ghost sm" onclick="pmTreeLevel(2)">2</button><button class="btn ghost sm" onclick="pmTreeLevel(3)">3</button></span>
+    <button class="btn ghost sm" onclick="pmGanttFit()" data-tip="Celá časová osa\\nPřizpůsobí měřítko tak, aby se celý rozsah vešel na šířku.">⤢ Celá osa</button>
+    <span class="gcols">Sloupce: ${PM_GCOLS.map(c=>`<label><input type="checkbox" ${hide.includes(c[0])?'':'checked'} onchange="pmGanttCol('${c[0]}',this.checked)">${c[1]}</label>`).join('')}
+      <label><input type="checkbox" ${pmGanttLinksOn()?'checked':''} onchange="pmGanttLinks(this.checked)">Návaznosti</label></span>
+    <button class="btn ghost sm" onclick="pmGanttPrint()" data-tip="Ganttův diagram do PDF\\nVytiskne diagram na šířku na jednu šířku listu A3 (v tiskovém dialogu zvolte „Uložit jako PDF“). Návaznosti se tisknou podle volby Návaznosti.">⎙ Gantt do PDF</button>
+    ${edit?'<span class="tr-sp"></span><button class="btn ghost sm" onclick="pmNewStream(null)">＋ Stream</button><button class="btn ghost sm" onclick="pmTreeAddChild()">＋ Podproces</button>':''}
+  </div>`;
+}
+function pmRenderGantt(host){
+  const kl=host.scrollLeft, kt=host.scrollTop;
+  host.innerHTML=pmGanttTools()+pmGanttHTML();
+  host.scrollLeft=kl; host.scrollTop=kt;
+  $('#pm-count').textContent=`${pmAll().length} procesů`;
+  pmRenderLegend(); pmRenderInspector();
+}
+function pmGanttSave(){
+  if(PM.mode==='map')persistMeta();
+  else{const c=pmConcept(); if(c){c.touched=new Date().toISOString(); persist('concept',c,concepts.indexOf(c))}}
+}
+function pmGanttCol(key,on){
+  const t=PM.mode==='map'?project:pmConcept(); if(!t)return; const k=PM.mode==='map'?'mapGHide':'gHide';
+  const set=new Set(t[k]||[]); if(on)set.delete(key); else set.add(key);
+  t[k]=[...set]; pmGanttSave(); renderPMap();
+}
+function pmGanttLinks(on){
+  const t=PM.mode==='map'?project:pmConcept(); if(!t)return; const k=PM.mode==='map'?'mapGNoLinks':'gNoLinks';
+  if(on)delete t[k]; else t[k]=true; pmGanttSave(); renderPMap();
+}
+function pmGanttFit(){
+  const host=$('#pm-canvas'), R=pmGanttRange(); if(!host||!R)return;
+  const LW=(PM._g&&PM._g.LW)||600, avail=Math.max(300,host.clientWidth-LW-24), span=(R.t1-R.t0)/PMDAY;
+  PM.zoom=Math.min(6,Math.max(.04,(avail/span)/PM_PXD[PM.unit]));
+  renderPMap(); host.scrollLeft=0;
+}
+/* Gantt do PDF: statická verze na šířku, bez ovládacích prvků */
+function pmGanttPrint(){
+  const host=$('#printdoc'); if(!host)return;
+  const name=PM.mode==='map'?'Procesní mapa':((pmConcept()||{}).name||'Varianta');
+  const html=pmGanttHTML({print:true,links:pmGanttLinksOn()});
+  host.className='mapmode';
+  host.innerHTML=`<style>
+    .gantt.gprint{background:#fff;color:#1b2233;font:11px Inter,Arial,sans-serif}
+    .gantt.gprint .gh,.gantt.gprint .gl{position:static!important}
+    .gprint-t{font:700 16px Inter,Arial,sans-serif;margin:0 0 8px;color:#111}
+  </style><section class="page mappage"><div class="gprint-t">Ganttův diagram — ${escXml(name)}</div>${html}</section>`;
+  let st=$('#pm-pagesize'); if(!st){st=document.createElement('style');st.id='pm-pagesize';document.head.appendChild(st)}
+  st.textContent='@media print{@page{size:420mm 297mm;margin:8mm}}';
+  document.body.classList.add('printing');
+  setTimeout(()=>{window.print()},80);
 }
 
 /* ================= ZOBRAZENÍ STROMEM =================
    Jiné zobrazení týchž dat (nic se neukládá navíc kromě volby zobrazení): streamy jsou uzly
    nejvyšší úrovně a pod nimi odsazené podprocesy. Pořadí se řídí číslem (tedy časem). */
-const pmTreeOn=()=>!PM.print&&!PM.gallery&&pmViewMode()==='tree';
+const pmGanttOn=()=>!PM.print&&!PM.gallery&&pmViewMode()==='gantt';
+const pmTreeOn=()=>!PM.print&&!PM.gallery&&(pmViewMode()==='tree'||pmViewMode()==='gantt');
 function pmTreeBuild(){
   const list=pmAll(), kids={}; list.forEach(p=>{(kids[p.parent||'']=kids[p.parent||'']||[]).push(p)});
   Object.keys(kids).forEach(k=>kids[k].sort(pmNumCmp));
