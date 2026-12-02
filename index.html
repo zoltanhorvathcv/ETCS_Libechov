@@ -1719,6 +1719,7 @@ Tip: můžete vložit i strukturovaný výstup, který jste si ručně připravi
       <button class="btn ghost sm ed-only" onclick="openPeople()" title="Spravovat osoby a subjekty — přejmenování, odebrání, zařazení">👤 Osoby</button>
       <button class="btn ghost sm ed-only" id="pm-newvar" onclick="pmNewConcept()" title="Založit novou prázdnou variantu konceptu">＋ Varianta</button>
       <button class="btn ghost sm ed-only" id="pm-tplvar" onclick="pmTemplateConcept()" title="Založit variantu z připravené šablony — přezkoušení a uvádění ETCS L1 LS do provozu podle T200">＋ Ze šablony</button>
+      <button class="btn ghost sm ed-only" id="pm-copyvar" onclick="pmCopyConcept(PM.conceptId)" title="Vytvořit kopii otevřené varianty se všemi procesy, vazbami, výstupy a rámečky">⧉ Kopie varianty</button>
       <button class="btn ghost sm ed-only" id="pm-editvar" onclick="pmEditConcept()" title="Upravit název, osu a T0 této varianty">✎ Varianta</button>
       <button class="btn ghost sm ed-only" onclick="pmNewProcess()" title="Přidat nový proces na volný pruh — ve svislé ose se ve sloupci streamu založí jako jeho podproces">＋ Proces</button>
       <button class="btn ghost sm ed-only" id="pm-sgroup" onclick="pmSGroupCreate()" title="Ze vybraných streamů vytvoří pojmenovanou skupinu, která se ukáže v záhlaví">▦ Skupina streamů</button>
@@ -4672,7 +4673,7 @@ function pmSyncControls(){
   v.innerHTML=concepts.map(c=>`<option value="${c.id}" ${c.id===PM.conceptId?'selected':''}>${escXml(c.name)}${c.src?' · zdroj mapy':''}</option>`).join('');
   ax.style.display=isMap?'none':'';
   ax.value=pmAxisMode();
-  ['pm-promote','pm-newvar','pm-tplvar','pm-editvar','pm-splitbtn'].forEach(id=>$('#'+id).classList.toggle('pm-hide',isMap));
+  ['pm-promote','pm-newvar','pm-tplvar','pm-editvar','pm-copyvar','pm-splitbtn'].forEach(id=>$('#'+id).classList.toggle('pm-hide',isMap));
   $('#pm-recalc').classList.toggle('pm-hide',!isMap);
   $('#pm-splitbtn').classList.toggle('on',PM.splitMode);
   const zpct=Math.round(PM.zoom*100), rpct=Math.round((PM.rowZoom||1)*100);
@@ -7715,6 +7716,52 @@ function pmNewConcept(){
 }
 function pmEditConcept(){const c=pmConcept();if(c)openEditor('concept',c.id)}
 
+/* ================= KOPIE VARIANTY =================
+   Úplná kopie konceptu: varianta, její procesy (s novými id, rodiči, vazbami a vstupy), rámečky, výstupy a
+   skupiny streamů. Kopie není zdrojem mapy; milníky zůstávají společné. */
+async function pmCopyConcept(id){
+  const c=concepts.find(x=>x.id===id); if(!c)return;
+  const name=(prompt('Název kopie varianty',`${c.name} (kopie)`)||'').trim(); if(!name)return;
+  const scope='concept:'+c.id, now=new Date().toISOString();
+  const nc=JSON.parse(JSON.stringify(c));
+  nc.id=nextId('concept'); nc.name=name; delete nc.src; nc.created=now; nc.touched=now;
+  concepts.push(nc);
+  const nscope='concept:'+nc.id, srcP=processes.filter(p=>p.scope===scope), pid={};
+  const newP=[];
+  srcP.forEach(p=>{
+    const q=JSON.parse(JSON.stringify(p)); q.id=nextId('process'); q.scope=nscope; delete q.srcId; delete q.mapEdited;
+    processes.push(q); pid[p.id]=q.id; newP.push(q);
+  });
+  /* výstupy */
+  const oid={}, newO=[];
+  outputs.filter(o=>o.scope===scope).forEach(o=>{
+    const q=JSON.parse(JSON.stringify(o)); q.id=nextId('output'); q.scope=nscope; delete q.srcId; delete q.mapEdited;
+    q.creators=(o.creators||[]).map(x=>pid[x]).filter(Boolean); q.main=pid[o.main]||(q.creators[0]||'');
+    outputs.push(q); oid[o.id]=q.id; newO.push(q);
+  });
+  newP.forEach(q=>{
+    q.parent=q.parent?(pid[q.parent]||''):'';
+    q.links=(q.links||[]).map(l=>Object.assign({},l,{from:pid[l.from]||l.from})).filter(l=>pid[l.from]||pmById(l.from));
+    q.inputs=(q.inputs||[]).map(x=>oid[x]).filter(Boolean);
+  });
+  /* rámečky a skupiny streamů */
+  const newG=[];
+  pmgroups.filter(g=>g.scope===scope).forEach(g=>{
+    const q=JSON.parse(JSON.stringify(g)); q.id=nextId('pmgroup'); q.scope=nscope; q.members=(g.members||[]).map(x=>pid[x]).filter(Boolean);
+    pmgroups.push(q); newG.push(q);
+  });
+  if(nc.sgroups)nc.sgroups.forEach(g=>{g.members=(g.members||[]).map(x=>pid[x]).filter(Boolean)});
+  if(nc.datesIds)nc.datesIds=nc.datesIds.map(x=>pid[x]).filter(Boolean);
+  /* jedním zápisem do databáze */
+  if(ONLINE){
+    const rows=[rowFor('concept',nc,concepts.indexOf(nc))]
+      .concat(newP.map(q=>rowFor('process',q,processes.indexOf(q))),newO.map(q=>rowFor('output',q,outputs.indexOf(q))),newG.map(q=>rowFor('pmgroup',q,pmgroups.indexOf(q))));
+    const r=await dbRun('copy|'+nc.id,'kopie varianty',()=>sb.from('pi_entities').upsert(rows).select('id'),rows.length);
+    if(r.ok){const v=await dbVerifyRows(rows.slice(0,200)); if(!v.ok)saveFailShow('Kopie se zapsala, ale ověření čtením nesouhlasí: '+v.diff.slice(0,2).join('; '))}
+  }
+  toast(`Kopie „${name}“ — ${newP.length} procesů${newO.length?', '+newO.length+' výstupů':''}`);
+  pmOpenConcept(nc.id);
+}
 /* ================= ROZCESTNÍK KONCEPTŮ =================
    Po otevření procesní mapy se nejdřív ukáže přehled variant s náhledem,
    datem založení a poslední změny. Teprve odtud se vstupuje na plátno. */
@@ -7806,7 +7853,8 @@ function pmRenderGallery(){
           <button class="btn ghost sm" onclick="pmOpenConcept('${c.id}')">Otevřít</button>
           <button class="btn ghost sm" title="Přehled varianty — jen data z konceptu, do PDF přes tiskový dialog" onclick="pmExport('${c.id}',false)">⎙ Přehled</button>
           <button class="btn ghost sm" title="Podklad pro vedení — přehled plus účel, rozhodnutí, předpoklady, rizika a předpisy" onclick="pmExport('${c.id}',true)">⎙ Pro vedení</button>
-          ${ed?`<button class="btn ghost sm" title="Upravit název, osu, T0 a údaje pro podklad vedení" onclick="pmOpenConcept('${c.id}');pmEditConcept()">✎</button>
+          ${ed?`<button class="btn ghost sm" title="Vytvořit kopii této varianty se všemi procesy, vazbami, výstupy a rámečky" onclick="pmCopyConcept('${c.id}')">⧉ Kopie</button>
+                <button class="btn ghost sm" title="Upravit název, osu, T0 a údaje pro podklad vedení" onclick="pmOpenConcept('${c.id}');pmEditConcept()">✎</button>
                 <button class="btn ghost sm" title="Smazat variantu i s jejími procesy" onclick="pmGalDrop('${c.id}')">Smazat</button>`:''}
         </div>
       </div></div>`;
@@ -9094,6 +9142,7 @@ const PM_TIPS_BTN={
  'pmEditConcept':'Varianta — úpravy\nNázev, časová osa, T0, zdroj mapy a údaje pro podklad vedení. Změna osy nebo T0 mění zobrazení, procesy zůstávají.',
  'pmNewProcess':'Přidat proces\nVe svislé ose vznikne proces ve vybraném streamu (když není nic označeno, aplikace se zeptá, ve kterém). Vzniká bez názvu a gestora a nikdy nepřekryje jiný proces.',
  'pmSGroupCreate':'Skupina streamů\nZ vybraných streamů (klik na záhlaví, Shift přidá další) vytvoří pojmenovanou skupinu. Ukáže se jako pás v záhlaví nad sloupci jejích streamů; pořadí streamů se nemění, nesousedící členy ukáže víc pásů téže skupiny a barvy. Klik na pás vybere všechny streamy skupiny, dvojklik ji přejmenuje. Zatím jen seskupení a pojmenování, návaznosti skupin se řeší později.',
+ 'pmCopyConcept':'Kopie varianty\nVytvoří úplnou kopii otevřené varianty: všechny procesy (s novými čísly záznamů, stejnou hierarchií a vazbami), výstupy, rámečky a skupiny streamů. Kopie není zdrojem mapy a otevře se hned k úpravám. Milníky zůstávají společné pro všechny varianty.',
  'pmNewStream':'Přidat stream\nNový sloupec (fáze) vpravo za ostatními, s vlastní barvou a dalším číslem a prvním podprocesem. Stávající streamy se nemění.',
  'pmOutOpen':'Výstupy\nSeznam výstupů varianty: dokumenty, schválení a zařízení, které procesy tvoří a jiné používají. U každého je hlavní tvůrce (★), další tvůrci a spotřebitelé. Datum výstupu se odvozuje z konce tvůrců; spotřebitel má začít až po něm. Výstupy se přidávají i v pásu karet procesu na kartě Výstupy.',
  'pmViewDialog':'Zobrazení varianty\nOtevře výběr ze tří zobrazení: časová osa s boxy, časová osa s odsazeným stromem (nadřazený proces je box s podprocesy uvnitř) a přehled stromem (tabulka). Jde jen o jiný pohled na tytéž údaje — nic se nemění, volba se ukládá k variantě. Přehled stromem zatím do PDF netiskne.',
