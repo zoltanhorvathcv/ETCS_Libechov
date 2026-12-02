@@ -1749,6 +1749,7 @@ Tip: můžete vložit i strukturovaný výstup, který jste si ručně připravi
       <button class="btn ghost sm" id="pm-outbtn" onclick="pmOutOpen()">📦 Výstupy</button>
       <button class="btn ghost sm" id="pm-orient" onclick="pmToggleOrient()" title="Přepne časovou osu mezi vodorovnou a svislou — svisle plyne čas shora dolů a souběžné procesy stojí ve sloupcích">↕ Svislá osa</button>
       <button class="btn ghost sm" id="pm-rel" onclick="pmToggleRel()" title="Zvýrazní všechny souvislosti právě vybraného procesu nebo vazby — vazby i procesy na jejich druhém konci">🔗 Souvislosti</button>
+      <button class="btn ghost sm" id="pm-jsonexp" onclick="pmExportJSON(PM.mode==='map'?'map':PM.conceptId)" title="Stáhnout otevřenou variantu (nebo mapu) jako soubor JSON — procesy, výstupy, vazby, osoby a subjekty">⬇ Export JSON</button>
       <button class="btn ghost sm" id="pm-mapexp" onclick="pmMapDialog()" title="Vytisknout nebo uložit mapu se všemi procesy a vazbami do PDF">⎙ Mapa do PDF</button>
       <button class="btn ghost sm ed-only" id="pm-splitbtn" onclick="pmToggleSplit()" title="Zapněte a klikejte na procesy v místě, kde je chcete rozdělit">✂ Rozdělit</button>
       <button class="btn ghost sm ed-only" id="pm-recalc" onclick="pmRecalc()" title="Posunout procesy tak, aby seděly na typované vazby">↻ Přepočítat návaznosti</button>
@@ -4708,7 +4709,7 @@ function pmSyncControls(){
   const ob=$('#pm-orient');
   if(ob){const v=pmVert(); ob.classList.toggle('on',v); ob.textContent=v?'↔ Vodorovná osa':'↕ Svislá osa'}
   const tr=pmTreeOn(), tb=$('#pm-tree');
-  if(tb){const vm=pmViewMode();tb.classList.toggle('on',vm!=='');tb.textContent='👁 '+(vm==='tree'?'Přehled stromem':(vm==='gantt'?'Gantt':(vm==='nest'?'Osa + strom':'Osa + boxy')))}
+  if(tb){const vm=pmViewMode();tb.classList.toggle('on',vm!=='');tb.textContent='👁 Zobrazení: '+(vm==='tree'?'přehled stromem':(vm==='gantt'?'Gantt':(vm==='nest'?'osa + strom':'osa + boxy')))}
   ['pm-orient','pm-zoom','pm-unit','pm-axis'].forEach(id=>{const el=$('#'+id);if(el)el.style.display=(tr&&!(pmGanttOn()&&(id==='pm-zoom'||id==='pm-unit')))?'none':''});
   const sb2=$('#pm-newstream'); if(sb2)sb2.style.display=(pmVert()&&!tr)?'':'none';
   const sg2=$('#pm-sgroup'); if(sg2)sg2.style.display=(pmVert()&&!tr)?'':'none';
@@ -7854,6 +7855,57 @@ async function pmCopyConcept(id){
   toast(`Kopie „${name}“ — ${newP.length} procesů${newO.length?', '+newO.length+' výstupů':''}`);
   pmOpenConcept(nc.id);
 }
+/* ================= EXPORT VARIANTY DO JSON =================
+   Samostatný soubor se vším, co je potřeba k pochopení varianty (nebo mapy): procesy, výstupy, rámečky, skupiny
+   streamů, použité milníky a číselníky osob, subjektů a rolí — s dosazenými jmény. Žádné přístupové údaje. */
+function pmExportJSON(id){
+  const isMap=id==='map', c=isMap?null:concepts.find(x=>x.id===id);
+  if(!isMap&&!c){toast('Varianta nenalezena');return}
+  const scope=isMap?'map':'concept:'+c.id;
+  const procs=processes.filter(p=>p.scope===scope).sort(pmNumCmp);
+  const nm=code=>code?(String(code).startsWith(UNIT_PREFIX)?((orgUnits[String(code).slice(UNIT_PREFIX.length)]||{}).name||code):(people[code]||code)):'';
+  const rn=ids=>(ids||[]).map(r=>({id:r,name:(roles[r]||{}).name||r}));
+  const used=new Set();
+  const addActor=code=>{if(code)used.add(code)};
+  const outProcs=procs.map(p=>{
+    addActor(p.gestor); (p.cogestors||[]).forEach(r=>addActor(r.who)); (p.affected||[]).forEach(addActor);
+    (p.tasks||[]).forEach(t=>{addActor(t.who);(t.assignees||[]).forEach(a=>addActor(a.who))});
+    return Object.assign({},JSON.parse(JSON.stringify(p)),{
+      cislo:pmNumLabel(p), nazev:pmNameOf(p), uroven:pmDepth(p), stream:(pmRootOf(p)||{}).id,
+      gestorJmeno:nm(p.gestor), gestorRole:rn(p.gestorRoles),
+      spolugestori:(p.cogestors||[]).map(r=>({who:r.who,jmeno:nm(r.who),odpovednost:r.resp||'',role:rn(r.roles)})),
+      dotceni:(p.affected||[]).map(a=>({who:a,jmeno:nm(a)})),
+      predchudci:(p.links||[]).map(l=>({from:l.from,cislo:pmNumLabel(pmById(l.from)||{})||'',nazev:pmNameOf(pmById(l.from)||{})||'',typ:l.type||'',prodleva:l.lag||0,predmet:l.subj||'',poznamka:l.note||'',obousmerna:!!l.bi}))
+    });
+  });
+  const msIds=new Set(); procs.forEach(p=>[...(p.msStart||[]),...(p.msEnd||[])].forEach(m=>msIds.add(m)));
+  const outs=outputs.filter(o=>o.scope===scope).map(o=>{(o.creators||[]).forEach(()=>{}); addActor(o.gestor); return Object.assign({},JSON.parse(JSON.stringify(o)),{gestorJmeno:nm(o.gestor),datum:pmOutDate(o)||''})});
+  const pplOut={}, unitOut={}, staffOut={};
+  used.forEach(code=>{
+    if(String(code).startsWith(UNIT_PREFIX)){const u=String(code).slice(UNIT_PREFIX.length); if(orgUnits[u])unitOut[u]=JSON.parse(JSON.stringify(orgUnits[u]))}
+    else if(people[code]){pplOut[code]=people[code]; if(staff[code])staffOut[code]=JSON.parse(JSON.stringify(staff[code]))}
+  });
+  Object.keys(unitOut).forEach(u=>{let p=unitOut[u].parent,g=0; while(p&&orgUnits[p]&&g++<8){unitOut[p]=unitOut[p]||JSON.parse(JSON.stringify(orgUnits[p])); p=orgUnits[p].parent}});
+  const data={
+    format:'procesni-mapa-export', verze:1, exportovano:new Date().toISOString(),
+    projekt:{nazev:project.name||'',start:project.start||''},
+    varianta:isMap?{id:'map',nazev:'Procesní mapa projektu'}:JSON.parse(JSON.stringify(c)),
+    zobrazeni:isMap?{view:project.mapView||'',svisle:!!project.mapVert}:{view:c.view||'',orientace:c.orient||''},
+    procesy:outProcs,
+    vystupy:outs,
+    ramecky:pmgroups.filter(g=>g.scope===scope).map(g=>JSON.parse(JSON.stringify(g))),
+    skupinyStreamu:JSON.parse(JSON.stringify(isMap?(project.mapSGroups||[]):(c.sgroups||[]))),
+    milniky:milestones.filter(m=>msIds.has(m.id)).map(m=>({id:m.id,name:m.name,date:m.date,locked:!!m.locked,status:m.status,owner:m.owner||''})),
+    osoby:pplOut, osobyDoplnky:staffOut, subjekty:unitOut,
+    role:Object.fromEntries(Object.keys(roles).map(k=>[k,roles[k]]))
+  };
+  const nameSlug=((isMap?'procesni-mapa':c.name)||'varianta').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase().slice(0,60);
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`${nameSlug||'varianta'}-${pmISO(Date.now())}.json`;
+  document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+  toast(`Export do JSON — ${outProcs.length} procesů, ${outs.length} výstupů`);
+  return data;
+}
 /* ================= ROZCESTNÍK KONCEPTŮ =================
    Po otevření procesní mapy se nejdřív ukáže přehled variant s náhledem,
    datem založení a poslední změny. Teprve odtud se vstupuje na plátno. */
@@ -7944,6 +7996,7 @@ function pmRenderGallery(){
         <div class="ga" onclick="event.stopPropagation()">
           <button class="btn ghost sm" onclick="pmOpenConcept('${c.id}')">Otevřít</button>
           <button class="btn ghost sm" title="Přehled varianty — jen data z konceptu, do PDF přes tiskový dialog" onclick="pmExport('${c.id}',false)">⎙ Přehled</button>
+          <button class="btn ghost sm" title="Stáhnout variantu jako soubor JSON" onclick="pmExportJSON('${c.id}')">⬇ JSON</button>
           <button class="btn ghost sm" title="Podklad pro vedení — přehled plus účel, rozhodnutí, předpoklady, rizika a předpisy" onclick="pmExport('${c.id}',true)">⎙ Pro vedení</button>
           ${ed?`<button class="btn ghost sm" title="Vytvořit kopii této varianty se všemi procesy, vazbami, výstupy a rámečky" onclick="pmCopyConcept('${c.id}')">⧉ Kopie</button>
                 <button class="btn ghost sm" title="Upravit název, osu, T0 a údaje pro podklad vedení" onclick="pmOpenConcept('${c.id}');pmEditConcept()">✎</button>
@@ -7960,6 +8013,7 @@ function pmRenderGallery(){
       <div class="ga" onclick="event.stopPropagation()">
         <button class="btn ghost sm" onclick="pmOpenMap()">Otevřít</button>
         <button class="btn ghost sm" title="Přehled procesní mapy — data, mapa a procesy po fázích" onclick="pmExport('map',false)">⎙ Přehled</button>
+        <button class="btn ghost sm" title="Stáhnout procesní mapu jako soubor JSON" onclick="pmExportJSON('map')">⬇ JSON</button>
       </div>
     </div></div>`;
   const add=ed?`<button class="gnew" onclick="pmNewConcept()" title="Založit prázdnou variantu"><span><b>＋</b>Nová varianta</span></button>
@@ -9236,6 +9290,7 @@ const PM_TIPS_BTN={
  'pmSGroupCreate':'Skupina streamů\nZ vybraných streamů (klik na záhlaví, Shift přidá další) vytvoří pojmenovanou skupinu. Ukáže se jako pás v záhlaví nad sloupci jejích streamů; pořadí streamů se nemění, nesousedící členy ukáže víc pásů téže skupiny a barvy. Klik na pás vybere všechny streamy skupiny, dvojklik ji přejmenuje. Zatím jen seskupení a pojmenování, návaznosti skupin se řeší později.',
  'pmCopyConcept':'Kopie varianty\nVytvoří úplnou kopii otevřené varianty: všechny procesy (s novými čísly záznamů, stejnou hierarchií a vazbami), výstupy, rámečky a skupiny streamů. Kopie není zdrojem mapy a otevře se hned k úpravám. Milníky zůstávají společné pro všechny varianty.',
  'pmAddLane':'Nová paralelní dráha\nPřidá ve streamu novou dráhu (sloupec) s novým prázdným podprocesem; další streamy se o dráhu posunou. Termín začíná stejně jako stream.',
+ 'pmExportJSON':'Export do JSON\nStáhne otevřenou variantu (nebo mapu) jako soubor JSON: procesy s hierarchií, termíny, gestory, spolugestory a vazbami, výstupy, rámečky, skupiny streamů, použité milníky a číselníky osob, subjektů a rolí. Bez přístupových údajů; data nikam neodcházejí, soubor se uloží do vašeho počítače.',
  'pmNewStream':'Přidat stream\nNový sloupec (fáze) vpravo za ostatními, s vlastní barvou a dalším číslem a prvním podprocesem. Stávající streamy se nemění.',
  'pmOutOpen':'Výstupy\nSeznam výstupů varianty: dokumenty, schválení a zařízení, které procesy tvoří a jiné používají. U každého je hlavní tvůrce (★), další tvůrci a spotřebitelé. Datum výstupu se odvozuje z konce tvůrců; spotřebitel má začít až po něm. Výstupy se přidávají i v pásu karet procesu na kartě Výstupy.',
  'pmViewDialog':'Zobrazení varianty\nOtevře výběr ze tří zobrazení: časová osa s boxy, časová osa s odsazeným stromem (nadřazený proces je box s podprocesy uvnitř) a přehled stromem (tabulka). Jde jen o jiný pohled na tytéž údaje — nic se nemění, volba se ukládá k variantě. Přehled stromem zatím do PDF netiskne.',
