@@ -547,6 +547,22 @@ body.pm-tdrag,body.pm-tdrag *{cursor:grabbing!important;user-select:none}
 body.authed #edit-toggle{display:inline-flex}
 body.authed #auth-btn{border-color:rgba(61,220,151,.35);color:var(--ok)}
 #edit-toggle.on{background:linear-gradient(135deg,#FF6A2E,#E64500);border-color:rgba(255,82,0,.5);color:#fff}
+.rk-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.rk-bar select,.rk-bar input{background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:inherit;font-size:12.5px;padding:7px 10px}
+.rk-bar input{min-width:210px}
+.rk-top{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap;margin:6px 0 14px}
+.rk-sum{display:flex;gap:8px;flex-wrap:wrap;flex:1 1 280px;align-self:center}
+.rk-sum .rk-pill{display:flex;flex-direction:column;gap:2px;min-width:104px;padding:9px 13px;border-radius:10px;border:1px solid var(--border);background:var(--panel)}
+.rk-sum .rk-pill b{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.rk-sum .rk-pill span{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--text3)}
+.rk-mx{display:grid;grid-template-columns:auto repeat(3,74px);grid-auto-rows:44px;gap:4px;font-size:10.5px;color:var(--text3);align-items:center}
+.rk-mx .rk-cell{align-self:stretch;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;line-height:1.25;text-align:center;color:var(--text);padding:2px}
+.rk-mx .rk-cell b{font-size:15px}
+.rk-mx .l{text-align:right;padding-right:6px;line-height:1.2}
+.rk-mx .h{text-align:center;grid-row:auto}
+.rk-lv{display:inline-block;min-width:26px;text-align:center;font-weight:700;border-radius:6px;padding:2px 7px;font-size:11.5px;font-variant-numeric:tabular-nums}
+.rk-lv.l3{color:var(--blocked);background:rgba(255,92,106,.14)}.rk-lv.l2{color:var(--risk);background:rgba(255,176,32,.14)}.rk-lv.l1{color:var(--ok);background:rgba(61,220,151,.12)}
+tr.rk-dim td{opacity:.55}
 .edit-dot{display:none;position:absolute;top:9px;right:9px;width:24px;height:24px;border-radius:7px;border:1px solid var(--border2);background:var(--panel2);color:var(--text2);cursor:pointer;font-size:12px;align-items:center;justify-content:center;z-index:5;transition:all .15s}
 .edit-dot:hover{border-color:var(--accent);color:var(--accent)}
 body.editing .edit-dot{display:inline-flex}
@@ -1168,7 +1184,8 @@ body.pm-ribdrag{cursor:row-resize;user-select:none}
   <div class="nav-item" data-view="ai"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.9 2.3L22 18l-2.1.7L19 21l-.9-2.3L16 18l2.1-.7z"/></svg>AI analytik</div>
   <div class="nav-item" data-view="pmap"><svg viewBox="0 0 24 24"><path d="M3 17h6l3-5 3 5h6M3 7h7M14 7h7M12 3v18"/></svg>Procesní mapa<span class="count" id="nav-pm">0</span></div>
   <div class="nav-label">Záznamy</div>
-  <div class="nav-item" data-view="decisions"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5M12 21a9 9 0 100-18 9 9 0 000 18z"/></svg>Log rozhodnutí<span class="count" id="nav-dec">6</span></div>
+  <div class="nav-item" data-view="risks"><svg viewBox="0 0 24 24"><path d="M12 3l9 16H3L12 3zM12 9v5M12 17h.01"/></svg>Rizika projektu<span class="count" id="nav-risk">0</span></div>
+  <div class="nav-item" data-view="decisions"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5M12 21a9 9 0 100-18 9 9 0 000 18z"/></svg>Rozhodnutí projektu<span class="count" id="nav-dec">6</span></div>
   <div class="nav-item" data-view="issues"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 114.1 1.9c-.8.7-1.6 1.2-1.6 2.3M12 17h.01"/></svg>Log otázek<span class="count" id="nav-iss">5</span></div>
   <div class="nav-item" data-view="changes"><svg viewBox="0 0 24 24"><path d="M12 8v4l3 2M21 12a9 9 0 11-9-9c2.5 0 4.8 1 6.4 2.7L21 8"/><path d="M21 3v5h-5"/></svg>Co se změnilo<span class="count" id="nav-chg">7</span></div>
   <div class="nav-label">Systém</div>
@@ -1356,12 +1373,33 @@ Tip: můžete vložit i strukturovaný výstup, který jste si ručně připravi
   </section>
 
   <!-- ================= ROZHODNUTÍ ================= -->
+  <section class="view" id="view-risks">
+    <div class="section-title" style="margin-top:0"><h2>Rizika projektu</h2><span>registr rizik — co může projekt ohrozit a jak tomu předcházíme</span></div>
+    <div class="add-row rk-bar"><button class="add-btn" onclick="openEditor('risk')">＋ Nové riziko</button>
+      <button class="btn ghost sm" onclick="rkXlsx()" title="Seznam rizik podle aktuálních filtrů uloží do Excelu">⬇ Excel</button>
+      <select id="rk-st" onchange="RK.st=this.value;renderRisks()"><option value="">Všechny stavy</option><option value="act">Aktivní (otevřená + mitigace)</option><option value="open">Otevřená</option><option value="mit">Mitigace probíhá</option><option value="closed">Uzavřená</option><option value="occurred">Nastala</option></select>
+      <select id="rk-sev" onchange="RK.lv=this.value;renderRisks()"><option value="">Všechny úrovně</option><option value="3">Vysoká úroveň</option><option value="2">Střední úroveň</option><option value="1">Nízká úroveň</option></select>
+      <input id="rk-q" type="search" placeholder="Hledat v rizicích…" oninput="RK.q=this.value;renderRisks()"></div>
+    <div class="rk-top"><div id="rk-sum" class="rk-sum"></div><div id="rk-mx" class="rk-mx"></div></div>
+    <div class="card table-card">
+      <div style="overflow-x:auto"><table id="risk-table">
+        <thead><tr><th>ID</th><th>Riziko</th><th>Pravděp.</th><th>Dopad</th><th>Úroveň</th><th>Opatření</th><th>Vlastník</th><th>Termín</th><th>Stav</th><th>Proces</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+  </section>
+
   <section class="view" id="view-decisions">
-    <div class="section-title" style="margin-top:0"><h2>Log rozhodnutí</h2><span>co bylo rozhodnuto — a proč</span></div>
-    <div class="add-row"><button class="add-btn" onclick="openEditor('decision')">＋ Nové rozhodnutí</button></div>
+    <div class="section-title" style="margin-top:0"><h2>Rozhodnutí projektu</h2><span>co bylo rozhodnuto — a proč</span></div>
+    <div class="add-row rk-bar"><button class="add-btn" onclick="openEditor('decision')">＋ Nové rozhodnutí</button>
+      <button class="btn ghost sm" onclick="dkXlsx()" title="Seznam rozhodnutí podle aktuálních filtrů uloží do Excelu">⬇ Excel</button>
+      <select id="dk-st" onchange="DK.st=this.value;renderDecisions()"><option value="">Všechny stavy</option><option value="done">Přijato</option><option value="blocked">Čeká</option></select>
+      <select id="dk-rev" onchange="DK.rev=this.value;renderDecisions()"><option value="">Vratné i nevratné</option><option value="Ano">Vratné</option><option value="Ne">Nevratné</option></select>
+      <input id="dk-q" type="search" placeholder="Hledat v rozhodnutích…" oninput="DK.q=this.value;renderDecisions()"></div>
+    <div id="dk-sum" class="rk-sum" style="margin-bottom:12px"></div>
     <div class="card table-card">
       <div style="overflow-x:auto"><table id="dec-table">
-        <thead><tr><th>ID</th><th>Rozhodnutí</th><th>Datum</th><th>Vlastník</th><th>Zdroj</th><th>Milník</th><th>Vratnost</th><th>Stav</th></tr></thead>
+        <thead><tr><th>ID</th><th>Rozhodnutí</th><th>Datum</th><th>Vlastník</th><th>Zdroj</th><th>Proces / milník</th><th>Vratnost</th><th>Stav</th></tr></thead>
         <tbody></tbody>
       </table></div>
     </div>
@@ -2343,7 +2381,7 @@ function renderLandStats(){
 }
 
 /* ================= NAV ================= */
-const viewNames={overview:'Přehled',board:'Milníková nástěnka',meetings:'Schůzky',ai:'AI analytik',pmap:'Procesní mapa',impact:'Dopady změn',decisions:'Log rozhodnutí',issues:'Log otázek',changes:'Co se změnilo',model:'Datový model'};
+const viewNames={overview:'Přehled',board:'Milníková nástěnka',meetings:'Schůzky',ai:'AI analytik',pmap:'Procesní mapa',impact:'Dopady změn',risks:'Rizika projektu',decisions:'Rozhodnutí projektu',issues:'Log otázek',changes:'Co se změnilo',model:'Datový model'};
 function go(v){
   if(v==='pmap'){PM.gallery=true;PM.sel=[];setTimeout(()=>{pmFitHeight();renderPMap()},30)}
   if(v==='impact'){setTimeout(()=>{impactSync()},0)}
@@ -2517,16 +2555,136 @@ function renderIssues(){
 }
 
 /* ================= DECISIONS TABLE ================= */
+/* ================= REGISTR RIZIK A ROZHODNUTÍ ================= */
+const RK={st:'',lv:'',q:''}, DK={st:'',rev:'',q:''};
+const rkLvl=r=>({'Nízká':1,'Střední':2,'Vysoká':3}[r.prob]||2)*({'Nízká':1,'Střední':2,'Vysoká':3}[r.sev]||2);
+const rkBand=n=>n>=6?3:(n>=3?2:1);
+const rkDate=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d||''));return m?(+m[3])+'. '+(+m[2])+'. '+m[1]:(d&&d!=='—'?String(d):'—')};
+const rkOwner=c=>c?(String(c)[0]===UNIT_PREFIX?esc(actorName(c)):`<span style="display:flex;gap:7px;align-items:center">${av(c)}${esc((people[c]||c).split(' ')[0])}</span>`):'—';
+const rkProc=id=>{const p=processes.find(x=>x.id===id);return p?esc(p.name):'—'};
+const rkEdit=(key,id)=>`<button class="edit-dot row-edit" style="position:static;width:24px;height:24px;vertical-align:middle" onclick="openEditor('${key}','${esc(id)}')">✎</button>`;
+function rkList(){
+  const q=RK.q.trim().toLowerCase();
+  return risks.filter(r=>{
+    const st=r.status||'open';
+    if(RK.st==='act'?!(st==='open'||st==='mit'):(RK.st&&st!==RK.st))return false;
+    if(RK.lv&&rkBand(rkLvl(r))!==+RK.lv)return false;
+    if(q&&![r.id,r.t,r.imp,r.mit,actorName(r.owner)].join(' ').toLowerCase().includes(q))return false;
+    return true;
+  }).sort((a,b)=>{const ca=(a.status==='closed')?1:0, cb=(b.status==='closed')?1:0; return ca-cb||rkLvl(b)-rkLvl(a)||String(a.id).localeCompare(String(b.id),'cs',{numeric:true})});
+}
+function renderRisks(){
+  const host=$('#risk-table'); if(!host)return;
+  const act=risks.filter(r=>{const s=r.status||'open';return s==='open'||s==='mit'});
+  const cnt=n=>act.filter(r=>rkBand(rkLvl(r))===n).length, today=TODAY;
+  const over=act.filter(r=>r.due&&r.due!=='—'&&r.due<today).length;
+  $('#rk-sum').innerHTML=[['Vysoká úroveň',cnt(3),'var(--blocked)'],['Střední úroveň',cnt(2),'var(--risk)'],['Nízká úroveň',cnt(1),'var(--ok)'],['Aktivních celkem',act.length,'var(--text)'],['Po termínu',over,over?'var(--blocked)':'var(--text3)'],['Všech rizik',risks.length,'var(--text3)']]
+    .map(([l,n,c])=>`<div class="rk-pill"><b style="color:${c}">${n}</b><span>${l}</span></div>`).join('');
+  /* matice pravděpodobnost × dopad jen z aktivních rizik */
+  const L=['Vysoká','Střední','Nízká'], C=['Nízká','Střední','Vysoká'];
+  let mx='<span></span>'+C.map(c=>`<span class="h">dopad<br>${c.toLowerCase()}</span>`).join('');
+  L.forEach(pr=>{
+    mx+=`<span class="l">pravděp.<br>${pr.toLowerCase()}</span>`;
+    C.forEach(sv=>{
+      const here=act.filter(r=>(r.prob||'Střední')===pr&&(r.sev||'Střední')===sv), n=({'Nízká':1,'Střední':2,'Vysoká':3}[pr])*({'Nízká':1,'Střední':2,'Vysoká':3}[sv]), bd=rkBand(n);
+      const bg=bd===3?'rgba(255,92,106,.22)':(bd===2?'rgba(255,176,32,.2)':'rgba(61,220,151,.16)');
+      mx+=`<span class="rk-cell" style="background:${bg}" title="${esc(here.map(r=>r.id+' '+r.t).join('\n'))}">${here.length?`<b>${here.length}</b>${esc(here.map(r=>r.id).join(', '))}`:''}</span>`;
+    });
+  });
+  $('#rk-mx').innerHTML=mx;
+  const list=rkList(); $('#nav-risk').textContent=act.length;
+  host.querySelector('tbody').innerHTML=list.length?list.map(r=>{
+    const st=r.status||'open', S=RISK_ST[st]||RISK_ST.open, n=rkLvl(r), late=(st==='open'||st==='mit')&&r.due&&r.due!=='—'&&r.due<today;
+    return `<tr class="${st==='closed'?'rk-dim':''}"><td class="mono">${esc(r.id)}</td>
+      <td><div class="t-main">${esc(r.t)}</div>${r.imp?`<div class="t-sub">${esc(r.imp)}</div>`:''}</td>
+      <td>${esc(r.prob||'—')}</td><td>${esc(r.sev||'—')}</td>
+      <td><span class="rk-lv l${rkBand(n)}" title="pravděpodobnost × dopad = ${n}">${n}</span></td>
+      <td style="font-size:12px;max-width:300px">${esc(r.mit||'—')}</td>
+      <td>${rkOwner(r.owner)}</td>
+      <td class="mono" style="${late?'color:var(--blocked);font-weight:700':''}">${rkDate(r.due)}${late?' ⚠':''}</td>
+      <td><span style="display:flex;gap:6px;align-items:center;white-space:nowrap"><span class="chip ${S[1]}">${S[0]}</span>${rkEdit('risk',r.id)}</span></td>
+      <td style="font-size:11.5px;max-width:200px">${rkProc(r.proc)}</td></tr>`}).join('')
+    :`<tr><td colspan="10" style="text-align:center;color:var(--text3);padding:26px">${risks.length?'Filtru nic neodpovídá.':'Zatím žádné riziko. Přidejte ho tlačítkem „＋ Nové riziko“.'}</td></tr>`;
+}
+function dkList(){
+  const q=DK.q.trim().toLowerCase();
+  return decisions.filter(d=>{
+    if(DK.st&&d.status!==DK.st)return false;
+    if(DK.rev&&d.rev!==DK.rev)return false;
+    if(q&&![d.id,d.t,d.rat,d.src,actorName(d.owner)].join(' ').toLowerCase().includes(q))return false;
+    return true;
+  }).sort((a,b)=>String(b.id).localeCompare(String(a.id),'cs',{numeric:true}));
+}
 function renderDecisions(){
-  $('#dec-table tbody').innerHTML=decisions.map(d=>`
-    <tr><td class="mono">${d.id}</td>
-    <td><div class="t-main">${d.t}</div><div class="t-sub">${d.rat}</div></td>
-    <td class="mono">${fdate(d.date)}</td>
-    <td><span style="display:flex;gap:7px;align-items:center">${av(d.owner)}${(people[d.owner]||d.owner).split(' ')[0]}</span></td>
-    <td style="font-size:11.5px">${d.src}</td>
-    <td class="mono" style="color:var(--accent)">${d.ms}</td>
+  const host=$('#dec-table'); if(!host)return;
+  const list=dkList();
+  $('#dk-sum').innerHTML=[['Rozhodnutí',decisions.length,'var(--text)'],['Přijato',decisions.filter(d=>d.status!=='blocked').length,'var(--ok)'],['Čeká',decisions.filter(d=>d.status==='blocked').length,decisions.some(d=>d.status==='blocked')?'var(--blocked)':'var(--text3)'],['Nevratných',decisions.filter(d=>d.rev==='Ne').length,'var(--risk)']]
+    .map(([l,n,c])=>`<div class="rk-pill"><b style="color:${c}">${n}</b><span>${l}</span></div>`).join('');
+  host.querySelector('tbody').innerHTML=list.length?list.map(d=>`
+    <tr><td class="mono">${esc(d.id)}</td>
+    <td><div class="t-main">${esc(d.t)}</div><div class="t-sub">${esc(d.rat||'')}</div></td>
+    <td class="mono">${rkDate(d.date)}</td>
+    <td>${rkOwner(d.owner)}</td>
+    <td style="font-size:11.5px">${esc(d.src||'—')}</td>
+    <td style="font-size:11.5px">${d.proc?rkProc(d.proc):''}${d.ms?`<div class="mono" style="color:var(--accent)">${esc(d.ms)}</div>`:''}${d.proc||d.ms?'':'—'}</td>
     <td>${d.rev==='Ano'?'<span class="chip neutral">Vratné</span>':'<span class="chip risk" style="text-transform:none;letter-spacing:0">Nevratné</span>'}</td>
-    <td>${chip(d.status==='blocked'?'blocked':'done')}<button class="edit-dot row-edit" style="position:static;margin-left:8px;width:24px;height:24px;vertical-align:middle" onclick="openEditor('decision','${d.id}')">✎</button></td></tr>`).join('');
+    <td><span style="display:flex;gap:6px;align-items:center;white-space:nowrap"><span class="chip ${d.status==='blocked'?'blocked':'ok'}">${d.status==='blocked'?'Čeká':'Přijato'}</span>${rkEdit('decision',d.id)}</span></td></tr>`).join('')
+    :`<tr><td colspan="8" style="text-align:center;color:var(--text3);padding:26px">${decisions.length?'Filtru nic neodpovídá.':'Zatím žádné rozhodnutí. Přidejte ho tlačítkem „＋ Nové rozhodnutí“.'}</td></tr>`;
+}
+/* export seznamu do Excelu — bez knihoven, tytéž dva pomocníky jako u Ganttu (pmZip) */
+function xlsxTable(file,sheet,cols,rows){
+  const x=s=>String(s==null?'':s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const colL=n=>{let t='';n++;while(n>0){const m=(n-1)%26;t=String.fromCharCode(65+m)+t;n=Math.floor((n-1)/26)}return t};
+  const ser=iso=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso));return m?Math.round(Date.UTC(+m[1],+m[2]-1,+m[3])/864e5)+25569:null};
+  const lines=(t,w)=>String(t||'').split('\n').reduce((a,l)=>a+Math.max(1,Math.ceil(l.length*1.12/Math.max(4,w))),0);
+  let sd='<row r="1" ht="20" customHeight="1">'+cols.map((c,i)=>`<c r="${colL(i)}1" s="1" t="inlineStr"><is><t>${x(c.h)}</t></is></c>`).join('')+'</row>';
+  rows.forEach((r,ri)=>{
+    let ln=1;
+    const cells=cols.map((c,i)=>{
+      const v=r[i], ref=colL(i)+(ri+2);
+      if(c.t==='date'){const n=ser(v);return n!=null?`<c r="${ref}" s="3"><v>${n}</v></c>`:`<c r="${ref}" s="4" t="inlineStr"><is><t>${x(v||'—')}</t></is></c>`}
+      ln=Math.max(ln,lines(v,c.w));
+      const st=c.t==='lv'?5+(({3:0,2:1,1:2})[v&&v.band]||0):2;
+      return `<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${x(c.t==='lv'?v.n:v)}</t></is></c>`;
+    }).join('');
+    sd+=`<row r="${ri+2}" ht="${Math.max(18,13*ln+6)}" customHeight="1">${cells}</row>`;
+  });
+  const H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', ns='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+  const fill=c=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/><bgColor indexed="64"/></patternFill></fill>`;
+  const xf=(f,fo,al,nf)=>`<xf numFmtId="${nf||0}" fontId="${fo}" fillId="${f}" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment ${al}/></xf>`;
+  const styles=H+`<styleSheet ${ns}><numFmts count="1"><numFmt numFmtId="164" formatCode="d\\. m\\. yyyy"/></numFmts>
+    <fonts count="3"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font></fonts>
+    <fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fill('1F2A44')}${fill('F8C9CF')}${fill('FCE3B0')}${fill('C9EBD8')}</fills>
+    <borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFD5DAE3"/></bottom><diagonal/></border></borders>
+    <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+    <cellXfs count="8">${xf(0,0,'horizontal="left" vertical="center"')}${xf(2,1,'horizontal="left" vertical="center" wrapText="1"')}${xf(0,0,'horizontal="left" vertical="center" wrapText="1"')}${xf(0,0,'horizontal="center" vertical="center"',164)}${xf(0,0,'horizontal="center" vertical="center"')}${xf(3,2,'horizontal="center" vertical="center"')}${xf(4,2,'horizontal="center" vertical="center"')}${xf(5,2,'horizontal="center" vertical="center"')}</cellXfs>
+    <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const ws=H+`<worksheet ${ns}><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="18"/><cols>${cols.map((c,i)=>`<col min="${i+1}" max="${i+1}" width="${c.w}" customWidth="1"/>`).join('')}</cols><sheetData>${sd}</sheetData><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+  const files=[
+    ['[Content_Types].xml',H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+    ['_rels/.rels',H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml',H+`<workbook ${ns} xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${x(sheet)}" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels',H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/styles.xml',styles],['xl/worksheets/sheet1.xml',ws]];
+  const a=document.createElement('a'); a.href=URL.createObjectURL(pmZip(files)); a.download=file+'.xlsx';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+const rkPlain=c=>c?actorName(c):'';
+const rkProcTxt=id=>{const p=processes.find(x=>x.id===id);return p?p.name:''};
+function rkXlsx(){
+  const L=rkList(); if(!L.length){toast('Není co exportovat');return}
+  xlsxTable('Rizika projektu','Rizika',[
+    {h:'ID',w:8},{h:'Riziko',w:44},{h:'Dopad (co se stane)',w:38},{h:'Pravděpodobnost',w:14},{h:'Dopad / závažnost',w:14},{h:'Úroveň',w:9,t:'lv'},
+    {h:'Opatření',w:44},{h:'Vlastník',w:24},{h:'Termín',w:12,t:'date'},{h:'Stav',w:16},{h:'Proces',w:36}],
+    L.map(r=>{const n=rkLvl(r);return [r.id,r.t,r.imp||'',r.prob||'',r.sev||'',{n,band:rkBand(n)},r.mit||'',rkPlain(r.owner),r.due,(RISK_ST[r.status||'open']||RISK_ST.open)[0],rkProcTxt(r.proc)]}));
+  toast('Rizika uložena do Excelu');
+}
+function dkXlsx(){
+  const L=dkList(); if(!L.length){toast('Není co exportovat');return}
+  xlsxTable('Rozhodnutí projektu','Rozhodnutí',[
+    {h:'ID',w:8},{h:'Rozhodnutí',w:50},{h:'Zdůvodnění',w:50},{h:'Datum',w:12,t:'date'},{h:'Vlastník',w:24},{h:'Zdroj',w:28},{h:'Proces',w:36},{h:'Milník',w:10},{h:'Vratnost',w:11},{h:'Stav',w:11}],
+    L.map(d=>[d.id,d.t,d.rat||'',d.date,rkPlain(d.owner),d.src||'',rkProcTxt(d.proc),d.ms||'',d.rev==='Ano'?'Vratné':'Nevratné',d.status==='blocked'?'Čeká':'Přijato']));
+  toast('Rozhodnutí uložena do Excelu');
 }
 
 /* ================= FEEDS ================= */
@@ -2631,7 +2789,7 @@ function addMeeting(){
 /* ================= COUNTS ================= */
 function syncCounts(){
   const openQ=questions.filter(q=>q.status!=='done').length;
-  $('#nav-open-q').textContent=openQ;$('#nav-iss').textContent=questions.length;$('#nav-dec').textContent=decisions.length;
+  $('#nav-open-q').textContent=openQ;$('#nav-iss').textContent=questions.length;$('#nav-dec').textContent=decisions.length;$('#nav-risk').textContent=risks.filter(r=>(r.status||'open')==='open'||r.status==='mit').length;
   $('#kpi-q').textContent=openQ;
 }
 
@@ -2660,7 +2818,7 @@ function applyProjectMeta(){
 /* ================= HROMADNÝ RENDER ================= */
 function renderAll(){
   computePositions(); applyProjectMeta(); renderLandStats();
-  renderTimeline(); renderBoard(); renderMeetings(); renderIssues(); renderDecisions();
+  renderTimeline(); renderBoard(); renderMeetings(); renderIssues(); renderDecisions(); renderRisks();
   renderFeeds(); renderRiskCompact(); syncCounts(); buildWave();
   if(typeof renderPMap==='function')renderPMap();
   if(document.body.classList.contains('in-app')){const p=$('#tlp');if(p)p.style.width=TODAY_POS+'%';const b=$('#kpi-bar');if(b)b.style.width=project.progress+'%';}
@@ -2687,6 +2845,15 @@ const MS_OPTS=()=>milestones.map(m=>[m.id,m.id+' · '+m.name]);
 const Q_OPTS=()=>questions.map(q=>[q.id,q.id+' · '+q.q.slice(0,36)]);
 const ST_OPTS=Object.keys(STATUS).map(k=>[k,STATUS[k][0]]);
 const SEV_OPTS=[['Vysoká','Vysoká'],['Střední','Střední'],['Nízká','Nízká']];
+const RISK_ST={open:['Otevřené','risk'],mit:['Mitigace probíhá','neutral'],closed:['Uzavřené','ok'],occurred:['Nastalo','blocked']};
+const RISK_ST_OPTS=Object.keys(RISK_ST).map(k=>[k,RISK_ST[k][0]]);
+const MS_OPTS0=()=>[['','— bez milníku']].concat(MS_OPTS());
+/* proces, ke kterému se riziko či rozhodnutí vztahuje (mapa i koncepty) */
+const PROC_OPTS=()=>{
+  const lab=sc=>sc==='map'?'Mapa':((concepts.find(c=>'concept:'+c.id===sc)||{}).name||sc);
+  const out=processes.slice().sort((a,b)=>(a.scope===b.scope?0:a.scope==='map'?-1:(a.scope<b.scope?-1:1))||pmNumCmp(a,b));
+  return [['','— žádný']].concat(out.map(p=>[p.id,lab(p.scope)+' · '+p.name]));
+};
 const PRIO_OPTS=[['p1','Kritická'],['p2','Vysoká'],['p3','Běžná']];
 
 const SCHEMAS={
@@ -2729,9 +2896,9 @@ const SCHEMAS={
    {k:'evidence',l:'Potřebné důkazy',t:'text',full:1},{k:'answer',l:'Aktuální odpověď',t:'textarea',full:1}]},
  decision:{title:'Rozhodnutí',entity:'decision',arr:()=>decisions,idf:'id',prefix:'D-',fields:[
    {k:'id',l:'ID',t:'text'},{k:'t',l:'Rozhodnutí',t:'textarea',full:1},
-   {k:'date',l:'Datum',t:'date'},{k:'owner',l:'Vlastník',t:'select',opts:OWNER_OPTS},
+   {k:'date',l:'Datum',t:'date'},{k:'owner',l:'Vlastník (osoba nebo subjekt)',t:'actor'},
    {k:'rat',l:'Zdůvodnění',t:'textarea',full:1},{k:'src',l:'Zdroj (schůzka / dokument)',t:'text',full:1},
-   {k:'ms',l:'Milník',t:'select',opts:MS_OPTS},{k:'rev',l:'Vratné?',t:'select',opts:[['Ano','Ano'],['Ne','Ne']]},
+   {k:'proc',l:'Související proces',t:'select',opts:PROC_OPTS},{k:'ms',l:'Milník',t:'select',opts:MS_OPTS0},{k:'rev',l:'Vratné?',t:'select',opts:[['Ano','Ano'],['Ne','Ne']]},
    {k:'status',l:'Stav',t:'select',opts:[['done','Přijato'],['blocked','Čeká']]}]},
  task:{title:'Úkol',entity:'task',arr:()=>tasks,idf:'id',prefix:'T-',fields:[
    {k:'id',l:'ID',t:'text'},{k:'t',l:'Úkol',t:'textarea',full:1},
@@ -2740,9 +2907,11 @@ const SCHEMAS={
    {k:'dep',l:'Závislost',t:'text'},{k:'impact',l:'Dopad',t:'text',full:1},{k:'upd',l:'Poslední update',t:'text',full:1}]},
  risk:{title:'Riziko',entity:'risk',arr:()=>risks,idf:'id',prefix:'R-',fields:[
    {k:'id',l:'ID',t:'text'},{k:'t',l:'Riziko',t:'textarea',full:1},
-   {k:'sev',l:'Závažnost',t:'select',opts:SEV_OPTS},{k:'prob',l:'Pravděpodobnost',t:'select',opts:SEV_OPTS},
-   {k:'owner',l:'Vlastník',t:'select',opts:OWNER_OPTS},{k:'due',l:'Termín',t:'date'},
-   {k:'ms',l:'Milník',t:'select',opts:MS_OPTS},{k:'mit',l:'Mitigace',t:'textarea',full:1}]},
+   {k:'imp',l:'Co se stane, když nastane (dopad)',t:'textarea',full:1},
+   {k:'prob',l:'Pravděpodobnost',t:'select',opts:SEV_OPTS},{k:'sev',l:'Dopad / závažnost',t:'select',opts:SEV_OPTS},
+   {k:'owner',l:'Vlastník (osoba nebo subjekt)',t:'actor'},{k:'due',l:'Termín opatření',t:'date'},
+   {k:'status',l:'Stav',t:'select',opts:RISK_ST_OPTS},{k:'proc',l:'Související proces',t:'select',opts:PROC_OPTS},
+   {k:'mit',l:'Opatření (mitigace)',t:'textarea',full:1},{k:'ms',l:'Milník',t:'select',opts:MS_OPTS0}]},
  evidence:{title:'Důkaz',entity:'evidence',arr:()=>evidence,idf:'uid',fields:[
    {k:'name',l:'Název',t:'text',full:1},{k:'type',l:'Typ',t:'text'},
    {k:'status',l:'Stav',t:'select',opts:ST_OPTS},{k:'cred',l:'Věrohodnost (0–3)',t:'number'},
@@ -2752,9 +2921,9 @@ const NEW_DEFAULT={
  milestone:{status:'idle',progress:0,phase:'',owner:'ZH',blocking:[],decisions:[],evidence:[],meetings:[],short:'',objective:'',next:''},
  meeting:{planned:true,transcript:false,parts:['ZH'],dec:0,q:0,tasks:0,sum:'Naplánováno. Po schůzce přiložte přepis.',ms:'M4'},
  question:{status:'risk',prio:'p2',conf:50,owner:'ZH',ms:'M4',evidence:'',answer:''},
- decision:{status:'done',rev:'Ano',owner:'ZH',ms:'M4',rat:'',src:''},
+ decision:{status:'done',rev:'Ano',owner:'',ms:'',proc:'',date:'',rat:'',src:''},
  task:{status:'track',owner:'ZH',dep:'—',impact:'',upd:''},
- risk:{sev:'Střední',prob:'Střední',owner:'ZH',ms:'M4',mit:''},
+ risk:{sev:'Střední',prob:'Střední',owner:'',ms:'',proc:'',status:'open',imp:'',mit:''},
  evidence:{status:'track',cred:1,type:'Dokument',q:'Q-01',note:''}
 };
 function nextId(key){
