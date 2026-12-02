@@ -3599,23 +3599,16 @@ function pmShadeHex(hex,i){
   return '#'+to(f(hh+1/3))+to(f(hh))+to(f(hh-1/3));
 }
 function pmColorOf(p){
-  let cur=p,g=0;
-  while(cur&&g++<8){
-    if(cur.color){
-      const hex=pmHex(cur.color);
-      /* zděděno od streamu (kořene): proces v něm si vezme odstín podle svého pořadí */
-      if(cur!==p&&!cur.parent){
-        let a=p,gg=0; while(a&&a.parent&&a.parent!==cur.id&&gg++<8)a=pmById(a.parent);
-        if(a&&a.parent===cur.id){
-          const sib=processes.filter(x=>x.parent===cur.id&&x.scope===cur.scope).sort(pmNumCmp);
-          return pmShadeHex(hex,Math.max(0,sib.findIndex(x=>x.id===a.id)));
-        }
-      }
-      return hex;
-    }
-    cur=cur.parent?pmById(cur.parent):null;
-  }
-  return null;
+  const chain=[]; let cur=p,g=0;
+  while(cur&&g++<8){chain.unshift(cur);cur=cur.parent?pmById(cur.parent):null}        // kořen … p
+  const root=chain[0]; if(!root)return null;
+  if(chain.length===1)return root.color?pmHex(root.color):null;
+  /* proces (1. úroveň pod streamem) určuje barvu sobě i všem svým podprocesům: vlastní barva procesu, jinak odstín streamu */
+  const a1=chain[1];
+  if(a1.color)return pmHex(a1.color);
+  if(!root.color)return null;
+  const sib=processes.filter(x=>x.parent===root.id&&x.scope===root.scope).sort(pmNumCmp);
+  return pmShadeHex(pmHex(root.color),Math.max(0,sib.findIndex(x=>x.id===a1.id)));
 }
 /* gestor a spolugestoři jako text */
 const pmCoNames=p=>(p.cogestors||[]).map(c=>actorName(c.who)).filter(Boolean);
@@ -3937,7 +3930,7 @@ function pmRenderV(host,list,SK,rBefore){
     if(PM._nest&&PM._nest[p.id]&&PM._nest[p.id].container){
       /* nadřazený proces: ohraničený box, nadpis nad horní hranou, podprocesy uvnitř */
       const tint=pmColorOf(p), stroke=pmTone(tint||col), on=pmSelHas(p.id), dim=!pmPassFilter(p);
-      const fillC=tint?pmTone(tint)+(PM.print?'24':'38'):'rgba(255,255,255,.05)';   // vnitřek procesu v barvě streamu
+      const fillC=tint?pmTone(tint)+(PM.print?'3a':'55'):'rgba(255,255,255,.05)';   // vnitřek procesu v barvě streamu
       const num=pmNumLabel(p), full=(num?num+' ':'')+(pmNameOf(p)||'(bez názvu)');
       const riC0=pmFootInfo(p), riC=riC0&&g.w>riC0.full.length*5.6+130?riC0:null, per=Math.max(6,Math.floor((g.w-34-(riC?riC.full.length*5.6:0))/6.4)), ttl=full.length>per?pmEllip(full,per):full;
       const glab=p.gestor?pmGestorLabel(p.gestor):'';
@@ -3961,9 +3954,9 @@ function pmRenderV(host,list,SK,rBefore){
     }
     const over=pmMsOverrun(p), tint=pmColorOf(p);
     const stroke=over?'#ff5c6a':pmTone(tint||col);
-    let fill=tint?pmTone(tint)+(PM.print?'1c':'26'):'transparent', dash='';
+    let fill=tint?pmTone(tint)+(PM.print?'33':'59'):'transparent', dash='';
     if(p.state==='odvozeny')fill='url(#pmHatch)';
-    else if(p.state==='potvrzeny')fill=tint?pmTone(tint)+(PM.print?'30':'45'):'rgba(61,130,196,.15)';
+    else if(p.state==='potvrzeny')fill=tint?pmTone(tint)+(PM.print?'4d':'80'):'rgba(61,130,196,.15)';
     else dash='stroke-dasharray="5 3"';
     const on=pmSelHas(p.id), dim=!pmPassFilter(p), role=focusRoles[p.id];
     const roleCol=role==='pred'?'#6d8dff':(role==='succ'?'#3ddc97':null);
@@ -3972,7 +3965,7 @@ function pmRenderV(host,list,SK,rBefore){
       ${on?`<path d="${pmRailPath(g.x-3,g.y-3,g.w+6,g.h+6)}" fill="none" stroke="var(--accent)" stroke-width="1.2" opacity=".8"/>`:''}
       ${roleCol&&!on?`<path d="${pmRailPath(g.x-3,g.y-3,g.w+6,g.h+6)}" fill="none" stroke="${roleCol}" stroke-width="1.4" opacity=".85"/>`:''}
       <path d="${shape}" fill="${SK.bg}"/>
-      <path d="${shape}" fill="${fill}" stroke="${stroke}" stroke-width="${on?2.4:1.6}" ${dash}/>`;
+      <path d="${shape}" fill="${fill}" stroke="${stroke}" stroke-width="${on?2.6:2}" ${dash}/>`;
     const cc=Math.min(5,g.h/3);
     s+=`<path d="M ${g.x+2.6} ${g.y+cc} V ${g.y+g.h-cc}" stroke="${over?'#ff5c6a':col}" stroke-width="3.4" stroke-linecap="round"/>`;
     /* text uvnitř: název, pod ním popis, dole gestor — co se nevejde, zkrátí se */
@@ -4399,9 +4392,9 @@ function renderPMap(){
        zralost. Rozpor s zamčeným milníkem přebíjí vše červenou.
        transparent, ne none — "none" nepřijímá kliknutí. */
     const stroke=over?'#ff5c6a':pmTone(tint||col);
-    let fill=tint?pmTone(tint)+(PM.print?'1c':'26'):'transparent', dash='';
+    let fill=tint?pmTone(tint)+(PM.print?'33':'59'):'transparent', dash='';
     if(p.state==='odvozeny')fill='url(#pmHatch)';
-    else if(p.state==='potvrzeny')fill=tint?pmTone(tint)+(PM.print?'30':'45'):'rgba(61,130,196,.15)';
+    else if(p.state==='potvrzeny')fill=tint?pmTone(tint)+(PM.print?'4d':'80'):'rgba(61,130,196,.15)';
     else dash='stroke-dasharray="5 3"';
     const on=pmSelHas(p.id);
     const shape=pmRailPath(g.x,g.y,g.w,g.h);
@@ -4415,7 +4408,7 @@ function renderPMap(){
       ${on?`<path d="${pmRailPath(g.x-3,g.y-3,g.w+6,g.h+6)}" fill="none" stroke="var(--accent)" stroke-width="1.2" opacity=".8"/>`:''}
       ${roleCol&&!on?`<path d="${pmRailPath(g.x-3,g.y-3,g.w+6,g.h+6)}" fill="none" stroke="${roleCol}" stroke-width="1.4" opacity=".85"/>`:''}
       <path d="${shape}" fill="${SK.bg}"/>
-      <path d="${shape}" fill="${fill}" stroke="${stroke}" stroke-width="${on?2.4:1.6}" ${dash}/>`;
+      <path d="${shape}" fill="${fill}" stroke="${stroke}" stroke-width="${on?2.6:2}" ${dash}/>`;
     if(p.state==='potvrzeny'){
       s+=`<line x1="${g.x+4}" y1="${g.y+3}" x2="${g.x+4}" y2="${g.y+g.h-3}" stroke="${stroke}" stroke-width="1.6"/>
           <line x1="${g.x+g.w-4}" y1="${g.y+3}" x2="${g.x+g.w-4}" y2="${g.y+g.h-3}" stroke="${stroke}" stroke-width="1.6"/>`;
@@ -5412,6 +5405,7 @@ function pmRibbonField(p,k){
       <input type="text" data-k="name" placeholder="Doplňte název procesu" value="${esc(pmNameOf(p))}" onkeydown="pmRibKey(event)" onchange="pmRibSet('name',this.value)">
     </div></div>`;
   }
+  if(k==='color'&&pmDepth(p)>=2)return `<div class="${cls}"><label>${f.l}</label><div class="pm-hint">Podproces má vždy stejnou barvu jako jeho proces (odstín streamu, nebo barva, kterou nastavíte u procesu).</div></div>`;
   const v=p[k]==null?'':p[k];
   let input;
   if(f.t==='actor')input=`<select data-prev="${esc(v)}" onchange="pmRibPerson(this,'${k}')">${actorOptionsHTML(v)}</select>`;
