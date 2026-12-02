@@ -7906,6 +7906,68 @@ function pmExportJSON(id){
   toast(`Export do JSON — ${outProcs.length} procesů, ${outs.length} výstupů`);
   return data;
 }
+/* ================= IMPORT VARIANTY Z JSON =================
+   Opak exportu: ze souboru vznikne NOVÁ varianta (původní se nemění). Chybějící osoby, subjekty a role se doplní
+   do číselníků; již existující kódy se nepřepisují. */
+function pmImportPick(){
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='.json,application/json';
+  inp.onchange=()=>{const f=inp.files&&inp.files[0]; if(!f)return;
+    const r=new FileReader();
+    r.onload=()=>{let d; try{d=JSON.parse(r.result)}catch(e){toast('Soubor není platný JSON');return} pmImportJSON(d)};
+    r.readAsText(f)};
+  inp.click();
+}
+async function pmImportJSON(J){
+  if(!J||J.format!=='procesni-mapa-export'||!J.varianta||!Array.isArray(J.procesy)){toast('Soubor není export varianty z této aplikace');return}
+  const now=new Date().toISOString(); const notes=[];
+  /* číselníky: doplnit jen chybějící */
+  let addP=0,addU=0,addR=0;
+  Object.keys(J.osoby||{}).forEach(k=>{if(!people[k]){people[k]=J.osoby[k];addP++} else if(people[k]!==J.osoby[k])notes.push(`osoba ${k}: ponechán název „${people[k]}“`)});
+  Object.keys(J.osobyDoplnky||{}).forEach(k=>{if(!staff[k])staff[k]=JSON.parse(JSON.stringify(J.osobyDoplnky[k]))});
+  Object.keys(J.subjekty||{}).forEach(k=>{if(!orgUnits[k]){orgUnits[k]=JSON.parse(JSON.stringify(J.subjekty[k]));addU++} else if(orgUnits[k].name!==J.subjekty[k].name)notes.push(`subjekt ${k}: ponechán název „${orgUnits[k].name}“`)});
+  Object.keys(J.role||{}).forEach(k=>{if(!roles[k]){roles[k]=JSON.parse(JSON.stringify(J.role[k]));addR++}});
+  const metaChanged=addP||addU||addR;
+  /* varianta */
+  const nc=JSON.parse(JSON.stringify(J.varianta)); delete nc.src;
+  nc.id=nextId('concept'); nc.created=now; nc.touched=now;
+  if(concepts.some(c=>c.name===nc.name))nc.name+=' (import)';
+  concepts.push(nc);
+  const scope='concept:'+nc.id, drop=['cislo','nazev','uroven','stream','gestorJmeno','gestorRole','spolugestori','dotceni','predchudci'];
+  const pid={}, newP=[];
+  J.procesy.forEach(p=>{
+    const q=JSON.parse(JSON.stringify(p)); drop.forEach(k=>delete q[k]);
+    q.id=nextId('process'); q.scope=scope; delete q.srcId; delete q.mapEdited;
+    processes.push(q); pid[p.id]=q.id; newP.push(q);
+  });
+  const oid={}, newO=[];
+  (J.vystupy||[]).forEach(o=>{
+    const q=JSON.parse(JSON.stringify(o)); delete q.gestorJmeno; delete q.datum;
+    q.id=nextId('output'); q.scope=scope; q.creators=(o.creators||[]).map(x=>pid[x]).filter(Boolean); q.main=pid[o.main]||(q.creators[0]||'');
+    outputs.push(q); oid[o.id]=q.id; newO.push(q);
+  });
+  newP.forEach(q=>{
+    q.parent=q.parent?(pid[q.parent]||''):'';
+    q.links=(q.links||[]).map(l=>Object.assign({},l,{from:pid[l.from]||''})).filter(l=>l.from);
+    q.inputs=(q.inputs||[]).map(x=>oid[x]).filter(Boolean);
+    ['cogestors','affected','msStart','msEnd','tasks'].forEach(k=>{if(!Array.isArray(q[k]))q[k]=[]});
+    q.msStart=q.msStart.filter(m=>milestones.some(x=>x.id===m)); q.msEnd=q.msEnd.filter(m=>milestones.some(x=>x.id===m));
+  });
+  const newG=[];
+  (J.ramecky||[]).forEach(g=>{const q=JSON.parse(JSON.stringify(g)); q.id=nextId('pmgroup'); q.scope=scope; q.members=(g.members||[]).map(x=>pid[x]).filter(Boolean); pmgroups.push(q); newG.push(q)});
+  nc.sgroups=(J.skupinyStreamu||nc.sgroups||[]).map(g=>Object.assign({},g,{members:(g.members||[]).map(x=>pid[x]).filter(Boolean)})).filter(g=>g.members.length);
+  if(!nc.sgroups.length)delete nc.sgroups;
+  if(nc.datesIds)nc.datesIds=nc.datesIds.map(x=>pid[x]).filter(Boolean);
+  pmNormalize();
+  if(ONLINE){
+    const rows=[rowFor('concept',nc,concepts.indexOf(nc))].concat(newP.map(q=>rowFor('process',q,processes.indexOf(q))),newO.map(q=>rowFor('output',q,outputs.indexOf(q))),newG.map(q=>rowFor('pmgroup',q,pmgroups.indexOf(q))));
+    const r=await dbRun('import|'+nc.id,'import varianty',()=>sb.from('pi_entities').upsert(rows).select('id'),rows.length);
+    if(metaChanged)await persistMeta();
+    if(r.ok){const v=await dbVerifyRows(rows.slice(0,200)); if(!v.ok)saveFailShow('Import se zapsal, ale ověření čtením nesouhlasí: '+v.diff.slice(0,2).join('; '))}
+  }
+  toast(`Import: nová varianta „${nc.name}“ — ${newP.length} procesů`+(metaChanged?`; doplněno ${addP} osob, ${addU} subjektů, ${addR} rolí`:'')+(notes.length?'; '+notes.join('; '):''));
+  pmOpenConcept(nc.id);
+  return nc;
+}
 /* ================= ROZCESTNÍK KONCEPTŮ =================
    Po otevření procesní mapy se nejdřív ukáže přehled variant s náhledem,
    datem založení a poslední změny. Teprve odtud se vstupuje na plátno. */
@@ -8017,6 +8079,7 @@ function pmRenderGallery(){
       </div>
     </div></div>`;
   const add=ed?`<button class="gnew" onclick="pmNewConcept()" title="Založit prázdnou variantu"><span><b>＋</b>Nová varianta</span></button>
+    <button class="gnew" onclick="pmImportPick()" title="Načíst variantu ze souboru JSON (export z této aplikace). Vznikne nová varianta, původní se nemění."><span><b>⬆</b>Import z JSON</span></button>
     ${PM_TPLS.map((t,i)=>`<button class="gnew" onclick="pmTemplateConcept(${i})" title="${escXml(t.name)} — ${t.procs.length} procesů">
       <span><b>⌗</b>${escXml(t.name)}</span></button>`).join('')}`:'';
   host.innerHTML=cards+mapCard+add;
@@ -9572,6 +9635,9 @@ function impactScan(){
     chk(p.gestor,'gestor'); (p.cogestors||[]).forEach(r=>chk(r.who,'spolugestor')); (p.affected||[]).forEach(a=>chk(a,'dotčený'));
     const rl=(ids,kde,extra)=>(ids||[]).forEach(id=>{if(!roleOk(id))push(p,{kind:'role-missing',sev:'error',tab:'lide',extra:kde+id+(extra||''),title:`Přiřazená role „${id}“ neexistuje`,detail:`Role byla smazána, ale zůstala u ${kde}. Vyberte jinou roli.`})});
     rl(p.gestorRoles,'gestora'); (p.cogestors||[]).forEach(r=>rl(r.roles,'spolugestora',r.who)); Object.keys(p.affRoles||{}).forEach(k=>rl(p.affRoles[k],'dotčeného',k));
+    /* proces bez gestora = riziko; zapisuje se do Dopadů změn (od kdy, příčina) a po doplnění přejde do vyřešených. Streamy (kořeny s podprocesy) gestora nepotřebují. */
+    if(!p.gestor&&!(!p.parent&&byId.size&&all.some(x=>x.parent===p.id)))
+      push(p,{kind:'no-gestor',sev:'warn',tab:'lide',title:'Proces nemá gestora',detail:'Každý proces má mít určeného gestora (spolugestor není povinný). Vyberte ho na kartě Odpovědnost.'});
     /* úkoly odpovědnosti */
     const parties=new Set([p.gestor].concat((p.cogestors||[]).map(r=>r.who)).filter(Boolean));
     (p.tasks||[]).forEach(t=>{
