@@ -1921,6 +1921,17 @@ Tip: můžete vložit i strukturovaný výstup, který jste si ručně připravi
   </div>
 </div>
 
+<div class="modal-veil" id="pm-ask" style="z-index:310">
+  <div class="modal" style="width:480px">
+    <h3 id="pm-ask-t"></h3>
+    <div id="pm-ask-b" style="font-size:13.5px;line-height:1.55;color:var(--text2)"></div>
+    <div class="m-actions">
+      <button class="btn ghost" onclick="pmAskEnd(false)">Storno</button>
+      <button class="btn primary" id="pm-ask-ok" onclick="pmAskEnd(true)">OK</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-veil" id="pm-autost" style="z-index:300">
   <div class="modal" style="width:560px">
     <h3>Nastavit stav „Probíhá“?</h3>
@@ -2824,7 +2835,7 @@ function edPersonPick(sel){
 function pmPersonPick(sel,key,i){
   const old=sel.dataset.prev||'';
   const write=v=>{
-    if(key==='cogestors'){const r=subCtx.obj.cogestors[i];if(r.who!==v)r.roles=[];r.who=v}
+    if(key==='cogestors'){const r=subCtx.obj.cogestors[i];if(r.who!==v){r.roles=[];r.who=v;pmGppPrune(subCtx.obj,'c:'+i)}}
     else{subCtx.obj[key][i]=v;if(key==='affected'&&old&&old!==v&&subCtx.obj.affRoles)delete subCtx.obj.affRoles[old]}
     subFire();if(key==='cogestors')pmTasksRefresh();
     if(sel.closest('.pm-sub'))pmSubRender(key);else pmRpRefresh();
@@ -3662,6 +3673,10 @@ function pmColorOf(p){
 }
 /* gestor a spolugestoři jako text */
 const pmCoNames=p=>(p.cogestors||[]).map(c=>actorName(c.who)).filter(Boolean);
+/* osoby gestora a spolugestorů (jen jména osob, které patří k jejich útvaru nebo byly výslovně povoleny) */
+const pmPplTxt=codes=>(codes||[]).filter(c=>people[c]).map(c=>pmShortName(actorName(c))).join(', ');
+const pmGestorFull=p=>{if(!p.gestor)return '';const t=pmPplTxt(p.gestorPeople);return pmGestorLabel(p.gestor)+(t?' ('+t+')':'')};
+const pmCoFull=p=>(p.cogestors||[]).filter(c=>c.who).map(c=>{const t=pmPplTxt(c.people);return actorName(c.who)+(t?' ('+t+')':'')});
 /* Rámečky — volné seskupení libovolných procesů; obdélník se sám
    přizpůsobuje poloze svých členů. */
 let pmgroups=[];
@@ -4841,7 +4856,8 @@ function actorUses(code){
   meetings.forEach(m=>{if((m.parts||[]).includes(code))n++});
   processes.forEach(p=>{
     if(p.gestor===code)n++;
-    (p.cogestors||[]).forEach(r=>{if(r.who===code)n++});
+    (p.cogestors||[]).forEach(r=>{if(r.who===code)n++;if((r.people||[]).includes(code))n++});
+    if((p.gestorPeople||[]).includes(code))n++;
     (p.affected||[]).forEach(a=>{if(a===code)n++});
     (p.tasks||[]).forEach(t=>{if(t.who===code)n++;(t.assignees||[]).forEach(x=>{if(x.who===code)n++})});
   });
@@ -4863,6 +4879,8 @@ function personReplace(code,to){
     if(p.gestor===code){p.gestor=to;touched=true}
     (p.cogestors||[]).forEach(r=>{if(r.who===code){r.who=to;touched=true}});
     if(!to)p.cogestors=(p.cogestors||[]).filter(r=>r.who);
+    if((p.gestorPeople||[]).includes(code)){p.gestorPeople=to?[...new Set(p.gestorPeople.map(swap))]:p.gestorPeople.filter(x=>x!==code);touched=true}
+    (p.cogestors||[]).forEach(r=>{if((r.people||[]).includes(code)){r.people=to?[...new Set(r.people.map(swap))]:r.people.filter(x=>x!==code);touched=true}});
     if((p.affected||[]).includes(code)){
       p.affected=to?[...new Set(p.affected.map(swap))]:p.affected.filter(x=>x!==code);
       touched=true;
@@ -5210,9 +5228,9 @@ function pmToggleGestorPop(id,btn){
   if(pop.dataset.gid===id&&pop.classList.contains('on')){pmHideGestorPop();return}
   const p=pmById(id); if(!p)return;
   const rl=ids=>{const t=(ids||[]).filter(i=>roles[i]).map(i=>roles[i].name).join(', ');return t?` <i style="color:var(--text3)">(${escXml(t)})</i>`:''};
-  const co=(p.cogestors||[]).map(r=>`${escXml(actorName(r.who))}${rl(r.roles)}${r.resp?' — '+escXml(r.resp):''}`).join('<br>')||'—';
+  const co=(p.cogestors||[]).map(r=>`${escXml(actorName(r.who))}${rl(r.roles)}${pmPplTxt(r.people)?' <i style="color:var(--text3)">('+escXml(pmPplTxt(r.people))+')</i>':''}${r.resp?' — '+escXml(r.resp):''}`).join('<br>')||'—';
   pop.innerHTML=`<div class="gp-head"><span class="code">${escXml(p.id)}</span><b>${escXml(p.name)}</b></div>
-    <div class="gp-row"><div class="l">Gestor</div><div class="v">${escXml(actorName(p.gestor))||'—'}${rl(p.gestorRoles)}</div></div>
+    <div class="gp-row"><div class="l">Gestor</div><div class="v">${escXml(actorName(p.gestor))||'—'}${rl(p.gestorRoles)}${pmPplTxt(p.gestorPeople)?'<br><i style="color:var(--text3)">osoby: '+escXml(pmPplTxt(p.gestorPeople))+'</i>':''}</div></div>
     <div class="gp-row"><div class="l">Spolugestoři</div><div class="v">${co}</div></div>
     <div class="gp-row"><div class="l">Začátek</div><div class="v">${pmCz(p.start)}</div></div>
     <div class="gp-row"><div class="l">Konec</div><div class="v">${pmCz(p.end)}</div></div>`;
@@ -5485,7 +5503,7 @@ function pmRibbonField(p,k){
       oninput="pmRibDateSoon(this,'${k}')" onchange="pmRibDateSoon(this,'${k}')" onblur="pmRibDateBlur(this,'${k}')"${mm}>`;
   }
   else{input=`<input type="${f.t==='number'?'number':'text'}" data-k="${k}" value="${esc(v)}" onkeydown="pmRibKey(event)" onchange="pmRibSet('${k}',this.value)">`;}
-  return `<div class="${cls}"><label>${f.l}${pmI('process.'+k)}</label>${input}${k==='gestor'?pmRpWrap('gestor'):''}</div>`;
+  return `<div class="${cls}"><label>${f.l}${pmI('process.'+k)}</label>${input}${k==='gestor'?pmRpWrap('gestor')+'<div class="pm-gpp" data-gp="g">'+pmGppInner('g',p)+'</div>':''}</div>`;
 }
 /* Vazby se ukládají jen u následníka (pole `links` = na koho navazuji),
    takže u předchůdce by jinak vazba nebyla vidět vůbec. Druhý směr proto
@@ -5698,7 +5716,7 @@ function pmRibSet(k,v,pid){
   if(k==='name')v=pmJoinName(pmNumLabel(p),v);   // číslo drží aplikace, ne pole
   const oldRoot=k==='parent'?pmRootOf(p):null;
   p[k]=v;
-  if(k==='gestor'){p.gestorRoles=[];pmTasksRefresh();pmRpRefresh()}
+  if(k==='gestor'){p.gestorRoles=[];pmGppPrune(p,'g');pmTasksRefresh();pmRpRefresh();pmGppRefresh()}
   if(k==='parent'){pmAfterReparent(p,oldRoot);PM._vl=null;pmRenderInspector();}
   if(k==='start'||k==='end')pmSyncMilestones(p);
   if(p.scope==='map')p.mapEdited=true;
@@ -6393,7 +6411,7 @@ function pmSplitProcess(id,dateStr){
     name:p.name.replace(/\s*\(pokr\.\)$/,'')+' (pokr.)',
     start:dateStr,end:p.end,
     cogestors:JSON.parse(JSON.stringify(p.cogestors||[])),
-    affected:(p.affected||[]).slice(),tasks:[],gestorRoles:(p.gestorRoles||[]).slice(),affRoles:JSON.parse(JSON.stringify(p.affRoles||{})),
+    affected:(p.affected||[]).slice(),tasks:[],gestorPeople:(p.gestorPeople||[]).slice(),gestorRoles:(p.gestorRoles||[]).slice(),affRoles:JSON.parse(JSON.stringify(p.affRoles||{})),
     links:[{from:p.id,type:'',lag:0}],
     msStart:[],msEnd:(p.msEnd||[]).slice(),
     collapsed:false,mapEdited:false
@@ -7044,7 +7062,7 @@ function pmApplyPromotion(){
     Object.assign(t,{name:p.name,desc:p.desc,gestor:p.gestor,
       cogestors:JSON.parse(JSON.stringify(p.cogestors||[])),affected:(p.affected||[]).slice(),
       tasks:JSON.parse(JSON.stringify(p.tasks||[])),
-      gestorRoles:(p.gestorRoles||[]).slice(),affRoles:JSON.parse(JSON.stringify(p.affRoles||{})),
+      gestorPeople:(p.gestorPeople||[]).slice(),gestorRoles:(p.gestorRoles||[]).slice(),affRoles:JSON.parse(JSON.stringify(p.affRoles||{})),
       status:p.status,start:st,end:en,lane:p.lane,color:p.color||'',
       msStart:(p.msStart||[]).slice(),msEnd:(p.msEnd||[]).slice()});
     if(t.state!=='potvrzeny')t.state='odvozeny';
@@ -9044,7 +9062,8 @@ function pmSubRender(k){
     h=o[k].map((r,i)=>`<div class="pm-subrow">
         <select data-prev="${esc(r.who||'')}" onchange="pmPersonPick(this,'cogestors',${i})">${who(r.who)}</select>${pmRpWrap('co:'+i)}
         <input value="${esc(r.resp||'')}" placeholder="za co odpovídá" oninput="subCtx.obj.cogestors[${i}].resp=this.value;subFire()">
-        <button type="button" class="x" onclick="subCtx.obj.cogestors.splice(${i},1);pmSubRender('cogestors');subFire();pmTasksRefresh()">✕</button></div>`).join('');
+        <button type="button" class="x" onclick="subCtx.obj.cogestors.splice(${i},1);pmSubRender('cogestors');subFire();pmTasksRefresh()">✕</button></div>
+        <div class="pm-gpp" data-gp="c:${i}">${pmGppInner('c:'+i,o)}</div>`).join('');
     h+=`<button type="button" class="pm-addbtn" data-tip="Spolugestor\nPřidá řádek pro další osobu nebo subjekt a její odpovědnost. Jen evidence, termíny neovlivňuje." onclick="subCtx.obj.cogestors.push({who:'',resp:''});pmSubRender('cogestors')">＋ Spolugestor</button>`;
   }
   else if(k==='links'){
@@ -9667,6 +9686,18 @@ function impactScan(){
     /* proces bez gestora = riziko; zapisuje se do Dopadů změn (od kdy, příčina) a po doplnění přejde do vyřešených. Streamy (kořeny s podprocesy) gestora nepotřebují. */
     if(!p.gestor&&!(!p.parent&&byId.size&&all.some(x=>x.parent===p.id)))
       push(p,{kind:'no-gestor',sev:'warn',tab:'lide',title:'Proces nemá gestora',detail:'Každý proces má mít určeného gestora (spolugestor není povinný). Vyberte ho na kartě Odpovědnost.'});
+    /* osoby gestora a spolugestorů */
+    const gpChk=(who,list,label)=>{
+      const exp=pmExpUnit(who);
+      (list||[]).forEach(c=>{
+        chk(c,'osoba '+label);
+        if(exp&&actorOk(c)&&!pmUnitHas(exp,(staff[c]||{}).unit||''))
+          push(p,{kind:'gp-outside',sev:'warn',tab:'lide',extra:'gp'+who+c,title:`Osoba „${actorName(c)}“ (${label}) je mimo útvar`,
+            detail:`${label[0].toUpperCase()+label.slice(1)}: ${actorName(who)}; osoba patří do: ${(orgUnits[(staff[c]||{}).unit]||{}).name||'žádného subjektu'}. Je to povolené, jen na to upozorňujeme.`});
+      });
+    };
+    gpChk(p.gestor,p.gestorPeople,'gestora');
+    (p.cogestors||[]).forEach(r=>gpChk(r.who,r.people,'spolugestora'));
     /* úkoly odpovědnosti */
     const parties=new Set([p.gestor].concat((p.cogestors||[]).map(r=>r.who)).filter(Boolean));
     (p.tasks||[]).forEach(t=>{
@@ -10009,7 +10040,7 @@ function pmGanttHTML(opt){
     const co=pmCoNames(p);
     const cell={
       od:pmCz(p.start), do:pmCz(p.end), dur:pmDurShort(p),
-      g:escXml(p.gestor?pmGestorLabel(p.gestor):'—'), sg:escXml(co.length?co.join(', '):'—'),
+      g:escXml(p.gestor?pmGestorFull(p):'—'), sg:escXml(pmCoFull(p).join(', ')||'—'),
       st:`<b class="gchip" style="background:${st[1]}">${st[0]}</b>`
     };
     const left=`<div class="gl"><span class="gname" style="width:${NW}px;padding-left:${8+d*16}px">${r.ks?`<button type="button" class="tr-tog" onclick="event.stopPropagation();pmTreeToggle('${p.id}')" title="${r.open?'Sbalit':'Rozbalit'} (${r.ks})">${r.open?'▾':'▸'}</button>`:'<i class="gsp"></i>'}<i class="gdot" style="background:${col}"></i><span class="gnum">${escXml(pmNumLabel(p)||'')}</span><span class="gtxt" title="${escXml(pmNameOf(p)||'')}">${escXml(pmNameOf(p)||'(bez názvu)')}</span></span>${cols.map(c=>`<span class="gc" style="width:${c[2]}px" title="${c[0]==='g'||c[0]==='sg'?cell[c[0]].replace(/<[^>]+>/g,''):''}">${cell[c[0]]}</span>`).join('')}</div>`;
@@ -10144,7 +10175,7 @@ function pmGanttXlsx(){
   const lines=(txt,w)=>String(txt||'').split('\n').reduce((a,ln)=>a+Math.max(1,Math.ceil(ln.length*1.12/Math.max(4,w))),0);
   rows.forEach((row,i)=>{
     const p=row.p, d=row.d, r=i+3, st=PM_GSTATUS[p.status]||PM_GSTATUS.idle, col=pmColorOf(p)||'#8b97b1';
-    const co=pmCoNames(p), nm=pmNameOf(p)||'(bez názvu)', gs=p.gestor?pmGestorLabel(p.gestor):'', sg=co.join(', ');
+    const co=pmCoNames(p), nm=pmNameOf(p)||'(bez názvu)', gs=p.gestor?pmGestorFull(p):'', sg=pmCoFull(p).join(', ');
     const rowBg=d===0?'#E9EDF5':null, base={bd:1,bg:rowBg,b:d===0?1:0};
     const fillc=d===0?pmMixHex(col,'#000000',.3):(d===1?col:pmMixHex(col,'#ffffff',.42));
     let x=cell(0,r,xf({...base,h:'left'}),pmNumLabel(p)||'');
@@ -10602,6 +10633,68 @@ function pmOutMarksSVG(list,b,vert,SK){
   return s;
 }
 /* ---- odvozené termíny nadřazených procesů ---- */
+
+/* ================= OSOBY GESTORA A SPOLUGESTORA =================
+   K gestorovi (nebo spolugestorovi) lze přidat konkrétní osoby. Nabízejí se hlavně ty z jeho útvaru;
+   osobu mimo útvar aplikace přidá až po výslovném souhlasu v dialogu (OK / Storno). */
+const pmExpUnit=who=>!who?'':(actorIsUnit(who)?String(who).slice(1):((staff[who]||{}).unit||''));
+function pmUnitHas(exp,u){let g=0; while(u&&g++<12){if(u===exp)return true; u=(orgUnits[u]||{}).parent||''} return false}
+function pmGppList(o,key,create){
+  if(key==='g'){if(create&&!Array.isArray(o.gestorPeople))o.gestorPeople=[];return {who:o.gestor,arr:o.gestorPeople||[],ref:r=>{o.gestorPeople=r}}}
+  const r=(o.cogestors||[])[+key.slice(2)]; if(!r)return null;
+  if(create&&!Array.isArray(r.people))r.people=[];
+  return {who:r.who,arr:r.people||[],ref:v=>{r.people=v}};
+}
+function pmGppInner(key,o){
+  o=o||(subCtx&&subCtx.obj); if(!o)return '';
+  const L=pmGppList(o,key); if(!L||!L.who)return '';
+  const exp=pmExpUnit(L.who), un=exp&&orgUnits[exp]?orgUnits[exp].name:'';
+  const mimo=c=>exp&&!pmUnitHas(exp,(staff[c]||{}).unit||'');
+  const chips=L.arr.filter(c=>people[c]).map(c=>`<span class="rchip as${mimo(c)?' warn':''}" ${mimo(c)?`title="Osoba je mimo útvar (${esc(un)}) — povoleno"`:''}>${mimo(c)?'⚠ ':''}${esc(actorName(c))}
+      <button type="button" title="Odebrat osobu" onclick="pmGppDel('${key}','${esc(c)}')">✕</button></span>`).join('');
+  const free=sortPeople(Object.keys(people),people).filter(c=>!L.arr.includes(c));
+  const same=free.filter(c=>exp&&!mimo(c)), other=free.filter(c=>!same.includes(c));
+  const og=(lab,arr)=>arr.length?`<optgroup label="${esc(lab)}">${arr.map(c=>`<option value="${esc(c)}">${esc(actorName(c))}${(staff[c]||{}).unit&&orgUnits[staff[c].unit]&&!(exp&&!mimo(c))?' · '+esc(orgUnits[staff[c].unit].name):''}</option>`).join('')}</optgroup>`:'';
+  const sel=`<select class="as-add" onchange="pmGppAdd('${key}',this.value);this.value=''"><option value="">＋ osoba${un?' z útvaru':''}</option>${og(un?'Z útvaru: '+un:'Z útvaru',same)}${og('Mimo útvar — zeptám se, zda to chcete povolit',other)}</select>`;
+  return `<div class="pm-tas" style="padding-left:0"><span class="pm-hint" style="margin:0">Osoby:</span>${chips}${sel}</div>`;
+}
+function pmGppRefresh(){document.querySelectorAll('.pm-gpp').forEach(el=>{el.innerHTML=pmGppInner(el.dataset.gp)})}
+function pmGppDone(key){if(key==='g')pmGppRefresh();else pmSubRender('cogestors');subFire()}
+function pmGppAdd(key,code){
+  if(!code||!subCtx)return; const o=subCtx.obj, L=pmGppList(o,key,true); if(!L||!L.who||L.arr.includes(code))return;
+  const exp=pmExpUnit(L.who), mimo=exp&&!pmUnitHas(exp,(staff[code]||{}).unit||'');
+  const put=()=>{L.arr.push(code);pmGppDone(key)};
+  if(!mimo){put();return}
+  const un=orgUnits[exp]?orgUnits[exp].name:exp, own=(orgUnits[(staff[code]||{}).unit]||{}).name;
+  pmAsk('Osoba je mimo útvar',
+    `<b>${esc(actorName(code))}</b> nepatří do útvaru <b>${esc(un)}</b>${own?`, patří do <b>${esc(own)}</b>`:' (není zařazena do žádného subjektu)'}.<br><br>Přesto ji přidat k ${key==='g'?'gestorovi':'spolugestorovi'} <b>${esc(actorName(L.who))}</b>?`,
+    'Přidat i tak',put,pmGppRefresh);
+}
+function pmGppDel(key,code){
+  if(!subCtx)return; const L=pmGppList(subCtx.obj,key); if(!L)return;
+  L.ref(L.arr.filter(c=>c!==code)); pmGppDone(key);
+}
+/* změna gestora/spolugestora: osoby, které nepatří do jeho nového útvaru, se odeberou (jde vrátit tlačítkem Zpět) */
+function pmGppPrune(o,key){
+  const L=pmGppList(o,key); if(!L||!L.arr.length)return;
+  const exp=pmExpUnit(L.who);
+  const keep=exp?L.arr.filter(c=>pmUnitHas(exp,(staff[c]||{}).unit||'')):(L.who?L.arr:[]);
+  if(keep.length===L.arr.length)return;
+  const gone=L.arr.filter(c=>!keep.includes(c)).map(actorName);
+  L.ref(keep); toast('Odebrány osoby mimo nový útvar: '+gone.join(', '));
+}
+/* obecný dialog OK / Storno */
+let PM_ASK=null;
+function pmAsk(title,html,okTxt,onOk,onCancel){
+  PM_ASK={ok:onOk,cancel:onCancel};
+  $('#pm-ask-t').textContent=title; $('#pm-ask-b').innerHTML=html; $('#pm-ask-ok').textContent=okTxt||'OK';
+  $('#pm-ask').classList.add('open');
+}
+function pmAskEnd(ok){
+  const a=PM_ASK; PM_ASK=null; $('#pm-ask').classList.remove('open');
+  if(a){if(ok&&a.ok)a.ok(); else if(!ok&&a.cancel)a.cancel()}
+}
+
 /* ================= AUTOMATICKÝ STAV „PROBÍHÁ“ =================
    Proces, jehož doba Od–Do zahrnuje dnešní den a který je dosud „Plánováno“, se po otevření mapy
    nabídne ke změně na „Probíhá“. Nic se nemění samo — změna proběhne až po OK v dialogu.
