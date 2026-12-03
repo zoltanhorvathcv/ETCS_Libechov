@@ -2412,16 +2412,16 @@ window.addEventListener('resize',()=>{waveOffset=clampOffset(waveOffset);applyOf
 /* Vrátí nejbližší nedokončený milník podle data (další brána) */
 function nextMilestone(){
   const up=milestones.filter(m=>m.status!=='done'&&m.date&&m.date!=='—').sort((a,b)=>+new Date(a.date)-+new Date(b.date));
-  return up[0]||milestones[milestones.length-1];
+  return up[0]||milestones[milestones.length-1]||null;      // bez milníků null — volající ukážou pomlčky
 }
 function daysTo(d){return Math.round((+new Date(d)-+new Date(TODAY))/864e5)}
 function renderLandStats(){
   const doneN=milestones.filter(m=>m.status==='done').length;
-  const nm=nextMilestone(), blockingQ=questions.filter(q=>q.status!=='done'&&q.ms===nm.id).length;
+  const nm=nextMilestone(), blockingQ=nm?questions.filter(q=>q.status!=='done'&&q.ms===nm.id).length:0;
   $('#land-stats').innerHTML=`
   <span class="land-stat"><span class="sdot" style="color:var(--ok);background:var(--ok)"></span><b>${doneN} / ${milestones.length}</b>&nbsp;milníků dokončeno</span>
   <span class="land-stat"><span class="sdot" style="color:var(--accent);background:var(--accent)"></span>celkový postup&nbsp;<b>${project.progress} %</b></span>
-  <span class="land-stat"><span class="sdot" style="color:var(--risk);background:var(--risk)"></span>další: <b>&nbsp;${nm.id} · ${fdate(nm.date)}</b>&nbsp;· zbývá <b>${daysTo(nm.date)} dní</b></span>
+  <span class="land-stat"><span class="sdot" style="color:var(--risk);background:var(--risk)"></span>${nm?`další: <b>&nbsp;${nm.id} · ${fdate(nm.date)}</b>&nbsp;· zbývá <b>${daysTo(nm.date)} dní</b>`:'žádný milník není zadán'}</span>
   <span class="land-stat"><span class="sdot" style="color:var(--blocked);background:var(--blocked)"></span><b>${blockingQ}</b>&nbsp;otevřené otázky blokují bránu</span>`;
 }
 
@@ -2506,8 +2506,8 @@ let msFilter='M4';
 function filterMs(id){msFilter=id;renderBoard()}
 function renderBoard(){
   if(msFilter!=='all'&&!milestones.some(m=>m.id===msFilter))msFilter='all';
-  const sm=milestones.find(m=>m.id===msFilter);
-  $('#ms-actions').innerHTML=sm?`<button class="btn ghost sm" onclick="openEditor('milestone','${sm.id}')">✎ Upravit ${esc(sm.id)}</button><button class="btn ghost sm" style="color:var(--blocked)" onclick="msDelete('${sm.id}')">🗑 Smazat ${esc(sm.id)}</button>`:'';
+  const sm=milestones.find(m=>m.id===msFilter), samp=msSampleLeft();
+  $('#ms-actions').innerHTML=(samp.length?`<button class="btn ghost sm" style="color:var(--blocked)" title="Smaže vzorové milníky, které aplikace obsahovala od začátku. Před smazáním se zeptám." onclick="msDeleteSample()">🗑 Smazat vzorové milníky (${samp.length})</button>`:'')+(sm?`<button class="btn ghost sm" onclick="openEditor('milestone','${sm.id}')">✎ Upravit ${esc(sm.id)}</button><button class="btn ghost sm" style="color:var(--blocked)" onclick="msDelete('${sm.id}')">🗑 Smazat ${esc(sm.id)}</button>`:'');
   $('#ms-filters').innerHTML=['all',...milestones.map(m=>m.id)].map(id=>
     `<button class="fchip ${msFilter===id?'on':''}" onclick="filterMs('${id}')">${id==='all'?'Všechny milníky':id+' · '+(milestones.find(m=>m.id===id)||{}).name}</button>`).join('');
   const of=$('#owner-filter');
@@ -2614,21 +2614,32 @@ function msUsage(id){
     mt:meetings.filter(x=>x.ms===id), dep:milestones.filter(x=>x.dep===id)
   };
 }
-function msDelete(id,after){
-  const m=milestones.find(x=>x.id===id); if(!m)return;
-  const u=msUsage(id), L=[['procesů',u.proc],['rozhodnutí',u.dec],['otázek',u.q],['rizik',u.r],['schůzek',u.mt],['dalších milníků, které na něm závisejí',u.dep]].filter(x=>x[1].length);
-  pmAsk('Smazat milník?',
-    `<b>${esc(m.id)} · ${esc(m.name||'')}</b> bude smazán.`+(L.length?`<br><br>Je použitý u: ${L.map(([l,a])=>`<b>${a.length}</b> ${l}`).join(', ')}. Odkaz na milník se u nich odebere, samotné položky zůstanou.`:'<br><br>Nikde jinde použitý není.'),
-    'Smazat milník',()=>{
-      const i=milestones.indexOf(m); if(i<0)return;
-      u.proc.forEach(p=>{p.msStart=(p.msStart||[]).filter(x=>x!==id);p.msEnd=(p.msEnd||[]).filter(x=>x!==id);if(p.scope==='map')p.mapEdited=true;pmQueue(p)});
-      [[decisions,'decision',u.dec],[questions,'question',u.q],[risks,'risk',u.r],[meetings,'meeting',u.mt],[milestones,'milestone',u.dep]].forEach(([arr,ent,list])=>list.forEach(o=>{
-        if(o.ms===id)o.ms=''; if(o.dep===id)o.dep=''; persist(ent,o,arr.indexOf(o))}));
-      milestones.splice(i,1); persistDelete('milestone',m);
-      if(msFilter===id)msFilter='all';
-      pmFlush(); renderAll(); if(after)after(); toast('Milník '+id+' smazán');
+function msDelete(id,after){msDeleteMany([id],after)}
+function msDeleteMany(ids,after){
+  const ms=ids.map(id=>milestones.find(x=>x.id===id)).filter(Boolean); if(!ms.length)return;
+  const set=new Set(ms.map(m=>m.id));
+  const uniq=a=>[...new Set(a)];
+  const U={proc:[],dec:[],q:[],r:[],mt:[],dep:[]};
+  ms.forEach(m=>{const u=msUsage(m.id);Object.keys(U).forEach(k=>U[k]=uniq(U[k].concat(u[k])))});
+  U.dep=U.dep.filter(x=>!set.has(x.id));
+  const L=[['procesů',U.proc],['rozhodnutí',U.dec],['otázek',U.q],['rizik',U.r],['schůzek',U.mt],['dalších milníků, které na nich závisejí',U.dep]].filter(x=>x[1].length);
+  const title=ms.length>1?`Smazat ${ms.length} milníků?`:'Smazat milník?';
+  const what=ms.length>1?'<ul style="margin:6px 0 0 18px">'+ms.map(m=>`<li><b>${esc(m.id)}</b> · ${esc(m.name||'')}</li>`).join('')+'</ul>':`<b>${esc(ms[0].id)} · ${esc(ms[0].name||'')}</b> bude smazán.`;
+  pmAsk(title,
+    (ms.length>1?'Budou smazány milníky:':'')+what+(L.length?`<br><br>Jsou použité u: ${L.map(([l,a])=>`<b>${a.length}</b> ${l}`).join(', ')}. Odkaz na milník se u nich odebere, samotné položky zůstanou.`:'<br><br>Nikde jinde použité nejsou.'),
+    ms.length>1?'Smazat milníky':'Smazat milník',()=>{
+      U.proc.forEach(p=>{p.msStart=(p.msStart||[]).filter(x=>!set.has(x));p.msEnd=(p.msEnd||[]).filter(x=>!set.has(x));if(p.scope==='map')p.mapEdited=true;pmQueue(p)});
+      [[decisions,'decision',U.dec],[questions,'question',U.q],[risks,'risk',U.r],[meetings,'meeting',U.mt],[milestones,'milestone',U.dep]].forEach(([arr,ent,list])=>list.forEach(o=>{
+        if(set.has(o.ms))o.ms=''; if(set.has(o.dep))o.dep=''; persist(ent,o,arr.indexOf(o))}));
+      ms.forEach(m=>{const i=milestones.indexOf(m); if(i>-1){milestones.splice(i,1);persistDelete('milestone',m)}});
+      if(set.has(msFilter))msFilter='all';
+      pmFlush(); renderAll(); if(after)after(); toast(ms.length>1?`Smazáno ${ms.length} milníků`:'Milník '+ms[0].id+' smazán');
     });
 }
+/* vzorové milníky M1–M7, které aplikace obsahuje od začátku (původní demo projekt) */
+const MS_SAMPLE=['M1','M2','M3','M4','M5','M6','M7'];
+const msSampleLeft=()=>MS_SAMPLE.filter(id=>milestones.some(m=>m.id===id));
+function msDeleteSample(){msDeleteMany(msSampleLeft())}
 /* nový milník rovnou z procesu: připraví se u začátku nebo konce procesu a po uložení se k procesu připojí */
 function pmMsNewFor(k){
   if(!subCtx||!subCtx.obj)return;
@@ -2895,11 +2906,11 @@ function applyProjectMeta(){
   set('exec-sponsor',project.sponsor); set('exec-updated',project.updated);
   set('exec-health','STAV: '+project.health); set('exec-risk',project.risk);
   set('kpi-progress',project.progress);
-  const nm=nextMilestone(), d=daysTo(nm.date);
-  set('kpi-next',nm.id+' · '+nm.name);
-  set('kpi-next-sub','Termín '+fdate(nm.date)+(nm.date&&nm.date!=='—'?' '+new Date(nm.date).getFullYear():''));
-  set('kpi-days',d); const ds=document.getElementById('kpi-days'); if(ds)ds.innerHTML=d+'<span class="unit"> dní</span>';
-  set('kpi-days-sub','do brány '+nm.id);
+  const nm=nextMilestone(), d=nm?daysTo(nm.date):0;
+  set('kpi-next',nm?nm.id+' · '+nm.name:'—');
+  set('kpi-next-sub',nm?'Termín '+fdate(nm.date)+(nm.date&&nm.date!=='—'?' '+new Date(nm.date).getFullYear():''):'Zatím žádný milník');
+  set('kpi-days',nm?d:'—'); const ds=document.getElementById('kpi-days'); if(ds)ds.innerHTML=nm?d+'<span class="unit"> dní</span>':'—';
+  set('kpi-days-sub',nm?'do brány '+nm.id:'');
 }
 
 /* ================= HROMADNÝ RENDER ================= */
