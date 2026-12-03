@@ -997,6 +997,37 @@ body.pm-view #pm-viewbar{display:flex;position:fixed;z-index:50;gap:6px;
   box-shadow:0 4px 14px rgba(0,0,0,.45)}
 #pm-viewbar button.x{background:var(--accent);border-color:var(--accent);color:#fff}
 
+/* --- okno úprav procesu (volba „Úpravy v okně“) --- */
+.pm-dlg{position:fixed;z-index:70;top:96px;right:24px;width:min(1120px,calc(100vw - 48px));height:min(740px,calc(100vh - 130px));min-width:620px;min-height:320px;max-width:calc(100vw - 8px);max-height:calc(100vh - 8px);display:none;flex-direction:column;
+  background:var(--bg2);border:1px solid var(--border2);border-radius:14px;box-shadow:0 18px 60px rgba(0,0,0,.55);overflow:hidden;resize:both}
+.pm-dlg.open{display:flex}
+.pm-dlg-h{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--panel2);border-bottom:1px solid var(--border);cursor:move;user-select:none;flex:none}
+.pm-dlg-h b{font-size:13px}.pm-dlg-sc{font-size:11px;color:var(--text3);max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pm-dlg-h .btn{padding:3px 9px;cursor:pointer}
+.pm-dlg-b{display:grid;grid-template-columns:270px 1fr;flex:1;min-height:0}
+.pm-dlg-l{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--border);background:var(--panel)}
+.pm-dlg-l input{margin:8px;width:calc(100% - 16px);background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:inherit;font-size:12px;padding:6px 9px}
+#pm-dlg-list{flex:1;overflow:auto;padding:0 6px 8px}
+.pm-dli{display:flex;align-items:center;gap:6px;width:100%;text-align:left;background:none;border:0;border-radius:7px;color:var(--text2);font:12px 'Inter',sans-serif;padding:5px 8px;cursor:pointer}
+.pm-dli:hover{background:rgba(255,255,255,.05);color:var(--text)}
+.pm-dli.on{background:rgba(255,82,0,.14);color:var(--text);box-shadow:inset 2px 0 0 var(--accent)}
+.pm-dli .n{font-family:var(--mono,monospace);font-size:10.5px;color:var(--text3);flex:none;min-width:34px}
+.pm-dli .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.pm-dli i{width:8px;height:8px;border-radius:50%;flex:none}
+.pm-dli.d0{font-weight:700;color:var(--text)}
+.pm-dlg-r{overflow:auto;min-width:0;position:relative}
+.pm-dlg-r:empty::before,.pm-dlg-r:not(:has(.pm-rib))::before{content:attr(data-msg);display:block;padding:26px 22px;color:var(--text3);font-size:13px}
+.pm-dlg-r:has(.pm-rib)::before{display:none}
+.pm-dlg #pm-inspector{margin:0}
+.pm-dlg .pm-rib{border:0;border-radius:0;min-height:100%}
+.pm-dlg .pm-rib-body{max-height:none!important;overflow:visible!important}
+.pm-dlg .pm-rib-grip{display:none}
+.pm-dlg .pm-rib.collapsed .pm-rib-body{display:flex}
+.pm-dlg .pm-tabs{flex-wrap:wrap;position:sticky;top:0;z-index:3}
+.pm-dlg .pm-tabs .rmeta{flex-wrap:wrap;margin-left:0;width:100%;padding:3px 0 5px;order:5}
+.pm-dlg .pm-tabs .rmeta b{max-width:60%}
+.pm-dlg .pm-tabs .rmeta button[onclick^="pmRibExpand"]{display:none}
+#pm-dlgbtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
 /* --- pás karet (ribbon) --- */
 /* Vzor: pás karet ve Wordu — jeden řádek karet, pod ním nízký pruh ovladačů.
    Celý pás drží do ~150 px, aby plátno zůstalo hlavní plochou na obrazovce. */
@@ -1782,6 +1813,7 @@ Tip: můžete vložit i strukturovaný výstup, který jste si ručně připravi
       </div>
       <button class="btn ghost sm" id="pm-fullbtn" onclick="pmToggleFull()" title="Celá obrazovka (ukončíte klávesou Esc)">⛶ Celá obrazovka</button>
       <button class="btn ghost sm pm-hide" id="pm-legshow" onclick="pmLegHide(false)" title="Vrátit legendu pod plátno">⬓ Legenda</button>
+      <button class="btn ghost sm" id="pm-dlgbtn" onclick="pmDlgToggle()" title="Úpravy procesů v okně\nZapnuto: parametry procesu se neukazují v pásu karet nad mapou, ale v samostatném okně nad mapou, ze kterého jde procházet všechny procesy podle čísel. Mapa tak má nahoře víc místa. Vypnuto: pás karet nad mapou jako dřív.">☐ Úpravy v okně</button>
       <button class="btn ghost sm ed-only" onclick="openPeople()" title="Spravovat osoby a subjekty — přejmenování, odebrání, zařazení">👤 Osoby</button>
       <button class="btn ghost sm ed-only" id="pm-newvar" onclick="pmNewConcept()" title="Založit novou prázdnou variantu konceptu">＋ Varianta</button>
       <button class="btn ghost sm ed-only" id="pm-tplvar" onclick="pmTemplateConcept()" title="Založit variantu z připravené šablony — přezkoušení a uvádění ETCS L1 LS do provozu podle T200">＋ Ze šablony</button>
@@ -1816,6 +1848,19 @@ Tip: můžete vložit i strukturovaný výstup, který jste si ručně připravi
         <button type="button" class="x" onclick="pmPreview(false)" title="Zavřít náhled">✕</button>
       </div>
       <div id="pm-gpop"></div>
+      <div id="pm-dlg" class="pm-dlg" role="dialog" aria-label="Úprava procesu">
+        <div class="pm-dlg-h" id="pm-dlg-h">
+          <b>Úprava procesu</b><span class="pm-dlg-sc" id="pm-dlg-sc"></span>
+          <span style="flex:1"></span>
+          <button type="button" class="btn ghost sm" title="Předchozí proces podle čísla" onclick="pmDlgStep(-1)">◀</button>
+          <button type="button" class="btn ghost sm" title="Další proces podle čísla" onclick="pmDlgStep(1)">▶</button>
+          <button type="button" class="btn ghost sm" title="Zavřít okno úprav (volba „Úpravy v okně“ zůstává zapnutá)" onclick="pmDlgClose()">✕</button>
+        </div>
+        <div class="pm-dlg-b">
+          <aside class="pm-dlg-l"><input id="pm-dlg-q" type="search" placeholder="Hledat podle čísla nebo názvu…" oninput="PM._dlgQ=this.value;pmDlgList(true)"><div id="pm-dlg-list"></div></aside>
+          <div class="pm-dlg-r" id="pm-dlg-host" data-msg="Vyberte proces v seznamu vlevo nebo kliknutím na mapě."></div>
+        </div>
+      </div>
       <div id="pm-lpop"></div>
       <button class="pm-help" id="pm-help" onclick="pmToggleHelp()" title="Ovládání plátna">?</button>
       <div class="pm-helpbox" id="pm-helpbox">
@@ -4942,6 +4987,7 @@ function pmGrowSpanOnWheel(e){
 function pmSyncControls(){
   const isMap=PM.mode==='map';
   const rb=$('#pm-rel'); if(rb)rb.classList.toggle('on',!!PM.rel);
+  const db=$('#pm-dlgbtn'); if(db){db.classList.toggle('on',!!PM.dlgMode);db.textContent=(PM.dlgMode?'☑':'☐')+' Úpravy v okně'}
   const ob=$('#pm-orient');
   if(ob){const v=pmVert(); ob.classList.toggle('on',v); ob.textContent=v?'↔ Vodorovná osa':'↕ Svislá osa'}
   const tr=pmTreeOn(), tb=$('#pm-tree');
@@ -5544,6 +5590,96 @@ function pmFitHeight(){
   view.style.height=(window.innerHeight-top)+'px';
 }
 
+/* ================= ÚPRAVY PROCESŮ V OKNĚ =================
+   Volba „Úpravy v okně“ přesune pás karet z plátna do plovoucího okna. Okno se otevře, jakmile se vybere proces,
+   a vlevo má seznam všech procesů podle čísel, kterým se dá procházet. Jde o tentýž pás karet (#pm-inspector),
+   jen se přemístí do okna — proto platí vše, co platí pro pás karet. */
+PM.dlgOpen=false; PM._dlgQ=''; PM._dlgSig='';
+(function(){try{PM.dlgMode=localStorage.getItem('pm-dlgmode')==='1'}catch(e){PM.dlgMode=false}})();
+const pmDlgOn=()=>!!PM.dlgMode&&document.body.classList.contains('editing')&&!PM.gallery;
+function pmDlgPlace(inDlg){
+  const host=$('#pm-inspector'), box=$('#pm-dlg-host'), st=$('.pm-stage'); if(!host||!box||!st)return;
+  if(inDlg){if(host.parentNode!==box)box.appendChild(host)}
+  else if(host.parentNode!==st.parentNode)st.parentNode.insertBefore(host,st);
+}
+function pmDlgToggle(){
+  PM.dlgMode=!PM.dlgMode;
+  try{localStorage.setItem('pm-dlgmode',PM.dlgMode?'1':'0')}catch(e){}
+  PM.dlgOpen=false; PM.panelLock=false;
+  if(PM.dlgMode&&!document.body.classList.contains('editing'))toast('Zapnuto — okno se objeví po zapnutí úprav a výběru procesu');
+  pmFitHeight(); renderPMap();
+}
+/* výchozí poloha: přes plochu mapy, aby lišta s tlačítky nad ní zůstala přístupná; po přetažení si okno polohu drží */
+function pmDlgDock(){
+  const w=$('#pm-dlg'), st=$('.pm-stage'); if(!w||!st||PM._dlgMoved)return;
+  const r=st.getBoundingClientRect(); if(!r.height)return;
+  w.style.left='auto'; w.style.top=Math.max(4,r.top+8)+'px'; w.style.right=Math.max(4,window.innerWidth-r.right+8)+'px';
+  w.style.width=Math.min(1120,Math.max(640,r.width-16))+'px'; w.style.height=Math.max(340,Math.min(window.innerHeight-r.top-16,r.height-16))+'px';
+}
+window.addEventListener('resize',()=>{if($('#pm-dlg')&&$('#pm-dlg').classList.contains('open'))pmDlgDock()});
+function pmDlgClose(){PM.dlgOpen=false;PM.sel=[];PM.link=null;PM.panelLock=false;renderPMap()}
+function pmDlgStep(d){
+  const L=pmByNum(pmAll()); if(!L.length)return;
+  const cur=PM.sel.length===1?L.findIndex(p=>p.id===PM.sel[0]):-1;
+  const i=cur<0?(d>0?0:L.length-1):Math.min(L.length-1,Math.max(0,cur+d));
+  PM.panelLock=false; pmGoTo(L[i].id);
+}
+function pmDlgPick(id){PM.panelLock=false;pmGoTo(id)}
+function pmDlgList(force){
+  const host=$('#pm-dlg-list'); if(!host)return;
+  const q=pmNorm(PM._dlgQ||'').trim(), sel=PM.sel.length===1?PM.sel[0]:'';
+  const L=pmByNum(pmAll());
+  const sig=PM.mode+'|'+PM.conceptId+'|'+sel+'|'+q+'|'+L.map(p=>p.id+p.name+p.status+(p.color||'')).join(',');
+  if(!force&&sig===PM._dlgSig)return;
+  PM._dlgSig=sig;
+  const rows=L.filter(p=>!q||pmNorm(p.name).includes(q));
+  host.innerHTML=rows.length?rows.map(p=>{
+    const d=Math.min(2,pmDepth(p)), col=pmColorOf(p)||'#8b97b1', nm=pmNameOf(p)||'(bez názvu)';
+    return `<button type="button" class="pm-dli d${d}${p.id===sel?' on':''}" data-id="${p.id}" style="padding-left:${8+d*14}px" title="${esc(pmNumLabel(p)+' '+nm)}" onclick="pmDlgPick('${p.id}')"><i style="background:${col}"></i><span class="n">${esc(pmNumLabel(p)||'')}</span><span class="t">${esc(nm)}</span></button>`;
+  }).join(''):'<div style="padding:14px 10px;color:var(--text3);font-size:12px">Nic nenalezeno.</div>';
+  const on=host.querySelector('.pm-dli.on'); if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest'});
+  $('#pm-dlg-sc').textContent=PM.mode==='map'?'Mapa':((pmConcept()||{}).name||'');
+}
+/* vrací true, když ribbon vykreslilo okno (pak běžný pás karet nepokračuje) */
+function pmDlgRender(host,p){
+  const dlg=$('#pm-dlg'); if(!dlg)return false;
+  const single=!!p&&PM.sel.length===1&&!PM.link;
+  if(single)PM.dlgOpen=true;
+  const was=dlg.classList.contains('open');
+  dlg.classList.toggle('open',PM.dlgOpen);
+  if(!PM.dlgOpen){pmDlgPlace(false);host.innerHTML='';return true}
+  const box=$('#pm-dlg-host');
+  if(single){pmDlgPlace(true);pmRenderRibbon(host,p)}
+  else{
+    pmDlgPlace(false);
+    if(PM.link||PM.sel.length>1)pmRenderRibbon(host,p);     // hromadné akce a vazba zůstávají v malé liště nad mapou
+    else host.innerHTML='';
+    box.dataset.msg=PM.sel.length>1?`Vybráno ${PM.sel.length} procesů — hromadné akce jsou v liště nad mapou. Pro úpravu vyberte jeden proces.`:(PM.link?'Je vybraná vazba — její ovládání je v liště nad mapou.':'Vyberte proces v seznamu vlevo nebo kliknutím na mapě.');
+  }
+  pmDlgList();
+  if(PM.dlgOpen&&!was)pmDlgDock();          // až po přesunu pásu z plátna, jinak by se měřila plocha ještě zmenšená o pás
+  return true;
+}
+/* okno se dá přetáhnout za záhlaví */
+(function(){
+  let d=null;
+  document.addEventListener('pointerdown',e=>{
+    const h=e.target.closest&&e.target.closest('#pm-dlg-h'); if(!h||e.target.closest('button'))return;
+    const w=$('#pm-dlg'), r=w.getBoundingClientRect();
+    d={x:e.clientX-r.left,y:e.clientY-r.top}; PM._dlgMoved=true; w.style.left=r.left+'px'; w.style.top=r.top+'px'; w.style.right='auto';
+    e.preventDefault();
+  });
+  document.addEventListener('pointermove',e=>{
+    if(!d)return; const w=$('#pm-dlg');
+    w.style.left=Math.min(window.innerWidth-80,Math.max(-w.offsetWidth+120,e.clientX-d.x))+'px';
+    w.style.top=Math.min(window.innerHeight-40,Math.max(0,e.clientY-d.y))+'px';
+  });
+  document.addEventListener('pointerup',()=>{d=null});
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&$('#pm-dlg')&&$('#pm-dlg').classList.contains('open')&&e.target.closest&&e.target.closest('#pm-dlg')&&!document.querySelector('.modal-veil.open')&&!(RPOP.el&&RPOP.el.style.display==='block')){pmDlgClose()}
+  });
+})();
+
 /* ================= INSPEKTOR VYBRANÉHO PROCESU ================= */
 /* Výška pásu karet: výchozí / ruční (px) / celý obsah ('full') */
 function pmRibBodyStyle(){
@@ -5586,7 +5722,11 @@ function pmRenderInspector(){
   if(PM.panelLock)return;                       // neruší rozepsané pole v pásu karet
   const host=$('#pm-inspector'); if(!host)return;
   const p=pmById(pmPrimary());
-  if(document.body.classList.contains('editing')){pmRenderRibbon(host,p);return}
+  if(document.body.classList.contains('editing')){
+    if(pmDlgOn()){pmDlgRender(host,p);return}
+    pmDlgPlace(false); const dl=$('#pm-dlg'); if(dl)dl.classList.remove('open');
+    pmRenderRibbon(host,p);return}
+  pmDlgPlace(false); {const dl=$('#pm-dlg'); if(dl)dl.classList.remove('open')}
   if(!p){host.innerHTML='';return}
   const co=(p.cogestors||[]).map(r=>`${escXml(actorName(r.who))}${r.resp?' — '+escXml(r.resp):''}`).join('<br>')||'—';
   const aff=(p.affected||[]).map(a=>actorName(a)).join(', ')||'—';
@@ -5728,7 +5868,7 @@ function pmRibCommit(){
   if(el&&el.closest&&el.closest('#pm-inspector')&&/^(INPUT|TEXTAREA)$/.test(el.tagName))el.blur();
 }
 document.addEventListener('pointerdown',e=>{
-  if(e.target.closest&&e.target.closest('#pm-inspector'))return;
+  if(e.target.closest&&(e.target.closest('#pm-inspector')||e.target.closest('#pm-dlg-h')))return;
   pmRibCommit();
 },true);
 /* Enter v poli pásu karet hodnotu jen potvrdí. Kurzor musí zůstat v panelu:
@@ -6390,7 +6530,7 @@ function pmKeyDown(e){
   const view=$('#view-pmap');
   if(!view||!view.classList.contains('active'))return;
   if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
-  if(e.target.closest&&e.target.closest('#pm-inspector'))return;   // pás karet má vlastní ovládání
+  if(e.target.closest&&(e.target.closest('#pm-inspector')||e.target.closest('#pm-dlg')))return;   // pás karet i okno úprav mají vlastní ovládání
   const mod=e.ctrlKey||e.metaKey;
   if(mod&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?histRedo():histUndo();return}
   if(mod&&e.key.toLowerCase()==='y'){e.preventDefault();histRedo();return}
