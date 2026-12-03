@@ -3322,6 +3322,7 @@ function xlsxBook(file,sheets){
     xfs.push(`<xf numFmtId="${o.nf||0}" fontId="${font(o)}" fillId="${fill(o)}" borderId="${o.bd?1:0}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${o.h||'left'}" vertical="${o.v||'center'}"${o.wrap?' wrapText="1"':''}${o.ind?` indent="${o.ind}"`:''}/></xf>`)}return xfI[k]};
   xf({});
   const ser=iso=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso));return m?Math.round(Date.UTC(+m[1],+m[2]-1,+m[3])/864e5)+25569:null};
+  const sst=[]; /* sdílené řetězce: formátovaný text (rich) */
   const sheetsXml=sheets.map(sh=>{
     let sd='', maxC=0;
     sh.rows.forEach((row,ri)=>{
@@ -3329,7 +3330,7 @@ function xlsxBook(file,sheets){
       row.cells.forEach((c,ci)=>{
         maxC=Math.max(maxC,ci+1); const ref=pmXlsxCol(ci)+r, st=xf(c.s);
         if(c.v==null||c.v==='')cx+=`<c r="${ref}" s="${st}"/>`;
-        else if(c.rich){const bs=c.s||{};cx+=`<c r="${ref}" s="${st}" t="inlineStr"><is>${c.rich.map(r=>`<r><rPr><rFont val="Arial"/>${('b' in r?r.b:bs.b)?'<b/>':''}${r.i?'<i/>':''}<sz val="${r.sz||bs.sz||10}"/><color rgb="FF${hex6(r.fc||bs.fc||'#1b2233')}"/></rPr><t xml:space="preserve">${x(r.t)}</t></r>`).join('')}</is></c>`}
+        else if(c.rich){const bs=c.s||{}; sst.push(c.rich.map(r=>`<r><rPr>${('b' in r?r.b:bs.b)?'<b/>':''}${r.i?'<i/>':''}<sz val="${r.sz||bs.sz||10}"/><color rgb="FF${hex6(r.fc||bs.fc||'#1b2233')}"/><rFont val="Arial"/></rPr><t xml:space="preserve">${x(r.t)}</t></r>`).join('')); cx+=`<c r="${ref}" s="${st}" t="s"><v>${sst.length-1}</v></c>`}
         else if(c.t==='d'){const n=ser(c.v);cx+=n!=null?`<c r="${ref}" s="${xf(Object.assign({},c.s,{nf:164}))}"><v>${n}</v></c>`:`<c r="${ref}" s="${st}" t="inlineStr"><is><t>${x(c.v)}</t></is></c>`}
         else if(c.t==='n')cx+=`<c r="${ref}" s="${st}"><v>${c.v}</v></c>`;
         else cx+=`<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${x(c.v)}</t></is></c>`;
@@ -3343,10 +3344,11 @@ function xlsxBook(file,sheets){
   const styles=H+`<styleSheet ${ns}><numFmts count="1"><numFmt numFmtId="164" formatCode="d\\. m\\. yyyy"/></numFmts><fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="${borders.length}">${borders.join('')}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
   const n=sheets.length, R='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
   const files=[
-    ['[Content_Types].xml',H+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+    ['[Content_Types].xml',H+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/></Types>`],
     ['_rels/.rels',H+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
     ['xl/workbook.xml',H+`<workbook ${ns} xmlns:r="${R}"><sheets>${sheets.map((sh,i)=>`<sheet name="${x(sh.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`],
-    ['xl/_rels/workbook.xml.rels',H+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${n+1}" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/_rels/workbook.xml.rels',H+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${n+1}" Type="${R}/styles" Target="styles.xml"/><Relationship Id="rId${n+2}" Type="${R}/sharedStrings" Target="sharedStrings.xml"/></Relationships>`],
+    ['xl/sharedStrings.xml',H+`<sst ${ns} count="${sst.length}" uniqueCount="${sst.length}">${sst.map(t=>`<si>${t}</si>`).join('')}</sst>`],
     ['xl/styles.xml',styles]
   ].concat(sheetsXml.map((xml,i)=>['xl/worksheets/sheet'+(i+1)+'.xml',xml]));
   const a=document.createElement('a'); a.href=URL.createObjectURL(pmZip(files)); a.download=file+'.xlsx';
