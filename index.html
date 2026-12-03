@@ -3330,7 +3330,7 @@ function xlsxBook(file,sheets){
       row.cells.forEach((c,ci)=>{
         maxC=Math.max(maxC,ci+1); const ref=pmXlsxCol(ci)+r, st=xf(c.s);
         if(c.v==null||c.v==='')cx+=`<c r="${ref}" s="${st}"/>`;
-        else if(c.rich){const bs=c.s||{}; sst.push(c.rich.map(r=>`<r><rPr>${('b' in r?r.b:bs.b)?'<b/>':''}${r.i?'<i/>':''}<sz val="${r.sz||bs.sz||10}"/><color rgb="FF${hex6(r.fc||bs.fc||'#1b2233')}"/><rFont val="Arial"/></rPr><t xml:space="preserve">${x(r.t)}</t></r>`).join('')); cx+=`<c r="${ref}" s="${st}" t="s"><v>${sst.length-1}</v></c>`}
+        else if(c.rich){const bs=c.s||{}; sst.push(c.rich.filter(r=>r.t!=='').map(r=>`<r><rPr>${('b' in r?r.b:bs.b)?'<b/>':''}${r.i?'<i/>':''}<sz val="${r.sz||bs.sz||10}"/><color rgb="FF${hex6(r.fc||bs.fc||'#1b2233')}"/><rFont val="Arial"/></rPr><t xml:space="preserve">${x(r.t)}</t></r>`).join('')); cx+=`<c r="${ref}" s="${st}" t="s"><v>${sst.length-1}</v></c>`}
         else if(c.t==='d'){const n=ser(c.v);cx+=n!=null?`<c r="${ref}" s="${xf(Object.assign({},c.s,{nf:164}))}"><v>${n}</v></c>`:`<c r="${ref}" s="${st}" t="inlineStr"><is><t>${x(c.v)}</t></is></c>`}
         else if(c.t==='n')cx+=`<c r="${ref}" s="${st}"><v>${c.v}</v></c>`;
         else cx+=`<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${x(c.v)}</t></is></c>`;
@@ -3436,14 +3436,14 @@ function gsLeadSheet(M,RK,hs,HB){
   const riskTl=(x,col)=>{const tl=emptyTl(), re=x.re; if(re){const r0=pmD(re.s),r1=pmD(re.e)+PMDAY; months.forEach((mo,k)=>{if(r0<mo.b&&r1>mo.a)tl[k]={v:'',s:Object.assign({bd:1,h:'center'},gsHatch(col))}})} return tl};
   const riskRow=(x,own,pre)=>{
     const col=x.row?x.row.col:'#9aa1b5', re=x.re, st={bg:gsMix(col,.9),fc:'#1b2233'}, im=impOf(x,own);
-    const nm=gsRiskName(x,pre||'',im?'→ dopad i na '+im.id+' · '+(im.name||'')+(x.r.impmst?': '+x.r.impmst:''):'');
+    const nm=gsRiskName(x,pre||'',im?'→ dopad i na '+im.id+(x.r.impmst?': '+x.r.impmst:''):'');
     const L=left(x.r.id,nm,re?re.s:'',re?re.e:'',re?pmDurShort({start:re.s,end:re.e}):'čas nezadán',st); L[1].s=Object.assign({},L[1].s,{ind:2,b:0});
     out.push({cells:L.concat(riskTl(x,col)),h:Math.max(34,13*lines(nm.v,widths[1]-4)+8)});
   };
   /* riziko přejaté z jiného milníku: stejné od–do i šrafa jako u původního rizika; ⚠ v měsíci tohoto milníku */
   const impRow=(x,m)=>{
     const col=x.row?x.row.col:'#9aa1b5', re=x.re, st={bg:'#FDECEA',fc:'#7a2e0b'};
-    const nm=gsRich([{t:'↳ Dopad rizika '+x.r.id+' · '+x.r.t,b:1}].concat(x.r.impmst?[{t:'\n'+x.r.impmst,b:0,i:1,sz:9}]:[]));
+    const nm=gsRich([{t:'↳ Dopad rizika '+x.r.id,b:1}].concat(x.r.impmst?[{t:'\n'+x.r.impmst,b:0,i:1,sz:9}]:[]));
     const L=left('↳ '+x.r.id,nm,re?re.s:'',re?re.e:'',re?pmDurShort({start:re.s,end:re.e}):'čas nezadán',st); L[1].s=Object.assign({},L[1].s,{ind:2,b:0});
     const tl=riskTl(x,col), k=mi(m.date);
     if(k>=0)tl[k]={v:'⚠',s:Object.assign({bd:1,h:'center',b:1,sz:11,fc:'#B3261E'},tl[k].s.pat?gsHatch(col):{bg:'#FDECEA'})};
