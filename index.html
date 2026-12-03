@@ -3450,13 +3450,12 @@ function gsLeadSheet(M,RK,hs,HB){
     const L=left(x.r.id,nm,re?re.s:'',re?re.e:'',re?pmDurShort({start:re.s,end:re.e}):'čas nezadán',st); L[1].s=Object.assign({},L[1].s,{ind:2,b:0});
     out.push({cells:L.concat(riskTl(x,col)),h:Math.max(34,13*lines(nm.v,widths[1]-4)+8)});
   };
-  /* riziko přejaté z jiného milníku: stejné od–do i šrafa jako u původního rizika; ⚠ v měsíci tohoto milníku */
+  /* riziko přejaté z jiného milníku: stejné od–do i šrafa jako u původního rizika */
   const impRow=(x,m)=>{
     const col=x.row?x.row.col:'#9aa1b5', re=x.re, st={bg:'#FDECEA',fc:'#7a2e0b'};
     const nm=gsRich([{t:'↳ Dopad rizika '+x.r.id,b:1}].concat(x.r.impmst?[{t:'\n'+x.r.impmst,b:0,i:1,sz:9}]:[]));
     const L=left('↳ '+x.r.id,nm,re?re.s:'',re?re.e:'',re?pmDurShort({start:re.s,end:re.e}):'čas nezadán',st); L[1].s=Object.assign({},L[1].s,{ind:2,b:0});
-    const k=mi(m.date), tl=riskTl(x,col,k);
-    if(k>=0)tl[k]={v:'⚠',s:Object.assign({bd:1,h:'center',b:1,sz:11,fc:'#B3261E'},tl[k].s.pat?gsHatch(col):{bg:'#FDECEA'})};
+    const tl=riskTl(x,col);
     out.push({cells:L.concat(tl),h:Math.max(22,13*lines(nm.v,widths[1]-4)+8)});
   };
   const sep=t=>{const g={v:'',s:{bd:1,bg:'#E3E6EE'}}; out.push({cells:[g,{v:t,s:{b:1,bd:1,bg:'#E3E6EE',fc:'#1b2233'}},g,g,g].concat(months.map(()=>g)),h:20})};
@@ -3475,7 +3474,7 @@ function gsLeadSheet(M,RK,hs,HB){
   });
   if(M.other.length){sep('Milníky bez souhrnného procesu');M.other.slice().sort(byDate).forEach(m=>{msRow(m,'#9aa1b5');impRows(m)})}
   const free=RK.filter(x=>!x.row); if(free.length){sep('Rizika bez navázání na milník');free.forEach(x=>riskRow(x,null,''))}
-  out.push({cells:[{v:'',s:{}},{v:'Sytý pruh vlevo = milník (◆ = jedno datum, datum dokončení; číslo a název jsou v časové ose); světlejší pruh = souhrnný proces (od začátku nejdřívějšího po konec nejpozdějšího ze zahrnutých procesů). Pod ním jsou rizika; ↳ ⚠ = riziko z jiného procesu, které má dopad i na tento milník (stejné od–do jako u původního rizika). Detailní procesy jsou na listu „Gantt detailní“.',s:{fc:'#5c6473',sz:9}}],h:18});
+  out.push({cells:[{v:'',s:{}},{v:'Sytý pruh vlevo = milník (◆ = jedno datum, datum dokončení; číslo a název jsou v časové ose); světlejší pruh = souhrnný proces (od začátku nejdřívějšího po konec nejpozdějšího ze zahrnutých procesů). Pod ním jsou rizika; ↳ = riziko z jiného procesu, které má dopad i na tento milník (stejné od–do jako u původního rizika). Detailní procesy jsou na listu „Gantt detailní“.',s:{fc:'#5c6473',sz:9}}],h:18});
   if(RK.length)gsRiskLegend(out,false);
   if(RK.length)out.push({cells:[{v:'',s:Object.assign({bd:1},gsHatch('#9aa1b5'))},{v:'Šrafované pole „čas na mitigaci rizika“ = čas na řešení rizika, pokud nastane. Je součástí procesu: leží uvnitř něj a končí společně s ním i s milníkem. Barva šraf odpovídá souhrnnému procesu.',s:{fc:'#5c6473',sz:9}}],h:18});
   return {name:'Gantt pro vedení',cols:widths.concat(months.map(()=>MW)),rows:out,merges:H.merges,freeze:{x:2,y:2}};
