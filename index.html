@@ -2661,6 +2661,31 @@ function pmMsNewFor(k){
   $('#edf-date').value=date||''; $('#edf-name').value=(pmNameOf(o)||'Proces')+' – '+lab;
 }
 
+/* Milník se sám dokončí, když jsou hotové všechny procesy, na které je navázaný (stav „Dokončeno“).
+   Přestane-li být některý proces hotový, milník se vrátí do předchozího stavu — ale jen pokud ho takto dokončila
+   aplikace. Ruční změna stavu v editoru milníku má přednost a automatika se u něj do příští změny procesu vypne. */
+function msSyncAll(){
+  if(!AUTH||!milestones.length)return;
+  const changed=[];
+  milestones.forEach(m=>{
+    const lk=processes.filter(p=>(p.msStart||[]).includes(m.id)||(p.msEnd||[]).includes(m.id));
+    const all=lk.length>0&&lk.every(p=>p.status==='done');
+    if(!all){
+      if(m.autoOff)delete m.autoOff;
+      if(m.autoDone){m.status=m.prevStatus||'idle';delete m.autoDone;delete m.prevStatus;persist('milestone',m,milestones.indexOf(m));changed.push(m.id+' ↩')}
+    }else if(!m.autoOff&&m.status!=='done'){
+      m.prevStatus=m.status||'idle'; m.status='done'; m.autoDone=true;
+      persist('milestone',m,milestones.indexOf(m)); changed.push(m.id);
+    }
+  });
+  if(changed.length&&!msSyncAll._busy){
+    msSyncAll._busy=true;
+    toast('Milníky podle hotových procesů: '+changed.join(', '));
+    setTimeout(()=>{msSyncAll._busy=false},1500);
+    setTimeout(()=>{if(typeof renderBoard==='function')renderBoard();if(typeof renderTimeline==='function')renderTimeline()},0);
+  }
+}
+
 /* ================= MILNÍK = BRÁNA NAVÁZANÁ NA PROCESNÍ MAPU =================
    Datum a fáze milníku se berou z procesu, na který je navázaný (konec nebo začátek). Bez navázání je datum ruční.
    Blokující otázky, rozhodnutí, rizika, schůzky i důkazy se nepíšou znovu — milník je jen odkazuje z registrů,
@@ -2721,6 +2746,7 @@ function msEdSync(){
 /* po uložení: navázání na proces, odkazy z registrů */
 function msApplySave(o){
   const oldId=edCtx.ref?edCtx.ref.id:o.id;
+  if(edCtx.ref&&edCtx.ref.status!==o.status){delete o.autoDone;delete o.prevStatus;if(o.status!=='done')o.autoOff=true}
   const proc=o.proc, edge=o.edge==='start'?'start':'end';
   processes.forEach(p=>{
     const a=(p.msStart||[]).filter(x=>x!==oldId&&x!==o.id), b=(p.msEnd||[]).filter(x=>x!==oldId&&x!==o.id);
@@ -3012,6 +3038,7 @@ function applyProjectMeta(){
 
 /* ================= HROMADNÝ RENDER ================= */
 function renderAll(){
+  msSyncAll();
   computePositions(); applyProjectMeta(); renderLandStats();
   renderTimeline(); renderBoard(); renderMeetings(); renderIssues(); renderDecisions(); renderRisks();
   renderFeeds(); renderRiskCompact(); syncCounts(); buildWave();
@@ -4632,7 +4659,7 @@ function renderPMap(){
     const nb=$('#nav-pm'); if(nb)nb.textContent=processes.length;   // v rozcestníku počítáme všechno
     return;
   }
-  pmFocusValid(); pmDeriveDates(); pmSyncControls(); pmFocusBar(); pmPendBar(); PM._ds=pmDatesSet();
+  msSyncAll(); pmFocusValid(); pmDeriveDates(); pmSyncControls(); pmFocusBar(); pmPendBar(); PM._ds=pmDatesSet();
   setTimeout(pmAutoStatus,0);
   host.classList.toggle('pm-placing',!!PM.placing);
   const list=pmVisible(), b=pmBounds(list), px=pmPx(), head=pmHeadH();
