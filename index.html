@@ -3265,10 +3265,10 @@ function gsRender(){
     return `<div class="gs-rk" style="${shown?'':'opacity:.5'}"><b>${esc(x.r.id)}</b><span>${esc(x.r.t)}</span><span><span class="rk-lv l${rkBand(x.lv)}">${x.lv}</span> <span style="font-size:11px;color:var(--text3)">${lvTxt(x.lv)}</span></span>
       <select${dis} onchange="gsRiskProc('${esc(x.r.id)}',this.value)"><option value="">— proces, ke kterému se riziko váže —</option>${pOpt(x.r.proc)}</select>
       <span style="display:flex;gap:5px;align-items:center"><input type="number" min="0"${dis} value="${+x.r.rdays||''}" placeholder="dny" onchange="gsRiskDays('${esc(x.r.id)}',this.value)"><span style="font-size:11px;color:var(--text3)">dní</span></span>
-      <div>${!x.p?'<span class="gs-warn">doplňte proces — jinak je v řádku „Ostatní rizika“</span>':(x.row?`<span class="gs-ok">pod řádkem ${x.row.i+1}</span>`:'<span class="gs-warn">proces není v žádném souhrnném procesu</span>')}${x.p&&!(+x.r.rdays>0)?'<div class="gs-warn">doplňte čas na řešení</div>':''}</div></div>`}).join('');
+      <div>${!x.p?'<span class="gs-warn">doplňte proces — jinak je v řádku „Ostatní rizika“</span>':(x.row?`<span class="gs-ok">pod řádkem ${x.row.i+1}</span>`:'<span class="gs-warn">proces není v žádném souhrnném procesu</span>')}${x.p&&!(+x.r.rdays>0)?'<div class="gs-warn">doplňte čas na řešení</div>':''}${x.tooLong?'<div class="gs-warn">čas na řešení je delší než proces</div>':''}</div></div>`}).join('');
   /* náhled */
   const all=[]; M.rows.forEach(r=>{if(r.start){all.push(+new Date(r.start),+new Date(r.end))}}); milestones.forEach(m=>{if(msValidDate(m.date))all.push(+new Date(m.date))});
-  M.risks.forEach(x=>{if(x.ex)all.push(+new Date(x.ex.s),+new Date(x.ex.e));if(x.re)all.push(+new Date(x.re.e))});
+  M.risks.forEach(x=>{if(x.re)all.push(+new Date(x.re.s),+new Date(x.re.e))});
   let pv='<div class="pm-hint">Až budou vybrané procesy a milníky s datem, ukáže se tady Gantt.</div>';
   if(all.length){
     const lo=Math.min(...all), hi=Math.max(...all), pad=Math.max((hi-lo)*0.03,6*864e5), s0=lo-pad, e0=hi+pad, X=t=>((t-s0)/(e0-s0)*100).toFixed(2);
@@ -3276,13 +3276,13 @@ function gsRender(){
     for(let d=new Date(new Date(s0).getFullYear(),Math.ceil(new Date(s0).getMonth()/3)*3,1),g=0;+d<=e0&&g<60;g++,d=new Date(d.getFullYear(),d.getMonth()+3,1))ticks+=`<span style="left:${X(+d)}%">${Mn[d.getMonth()]}${d.getMonth()===0?' <b>'+d.getFullYear()+'</b>':''}</span>`;
     const dia=m=>`<span class="gs-dia" style="left:${X(+new Date(m.date))}%" title="${esc(m.id+' · '+(m.name||'')+' · '+rkDate(m.date))}">◆</span>`;
     const rbar=x=>{const b=(a,b2,cls,t)=>`<i class="gs-bar ${cls}" title="${esc(t)}" style="left:${X(+new Date(a))}%;width:${Math.max(0.4,X(+new Date(b2))-X(+new Date(a))).toFixed(2)}%"></i>`;
-      return (x.ex?b(x.ex.s,x.ex.e,'gs-rx',`${x.r.id}: riziko hrozí po dobu procesu`):'')+(x.re?b(x.re.s,x.re.e,'gs-rr',`${x.r.id}: čas na řešení, pokud riziko nastane — ${x.d} dní`):'')};
+      return x.re?b(x.re.s,x.re.e,'gs-rr',`${x.r.id}: čas na řešení, pokud riziko nastane — ${x.d} dní (končí s procesem)`):''};
     const rrow=x=>`<div class="gs-pr gs-rrow"><div class="gs-pl" title="${esc(x.r.id+' · '+x.r.t)}">&nbsp;&nbsp;⚠ <b>${esc(x.r.id)}</b> ${esc(x.r.t)}</div><div class="gs-pt">${rbar(x)}</div></div>`;
     pv=`<div class="gs-pv"><div class="gs-pvh">${ticks}</div>`
       +M.rows.map(r=>`<div class="gs-pr"><div class="gs-pl" title="${esc(r.g.name||'')}"><b>${r.i+1}.</b> ${esc(r.g.name||'(bez názvu)')}</div><div class="gs-pt">${r.start?`<i class="gs-bar" style="left:${X(+new Date(r.start))}%;width:${(X(+new Date(r.end))-X(+new Date(r.start))).toFixed(2)}%;background:${r.col}"></i>`:''}${r.ms.map(dia).join('')}</div></div>`+M.risks.filter(x=>x.row===r).map(rrow).join('')).join('')
       +(M.other.length?`<div class="gs-pr"><div class="gs-pl"><i>Ostatní milníky</i></div><div class="gs-pt">${M.other.map(dia).join('')}</div></div>`:'')
       +(M.risks.some(x=>!x.row)?`<div class="gs-pr"><div class="gs-pl"><i>Ostatní rizika</i></div><div class="gs-pt"></div></div>`+M.risks.filter(x=>!x.row).map(rrow).join(''):'')
-      +(M.risks.length?'<div style="font-size:11px;color:var(--text3);padding-top:6px"><i class="gs-sw gs-rx"></i> riziko hrozí (po dobu procesu) &nbsp; <i class="gs-sw gs-rr"></i> čas na řešení, pokud riziko nastane</div>':'')+'</div>';
+      +(M.risks.length?'<div style="font-size:11px;color:var(--text3);padding-top:6px"><i class="gs-sw gs-rr"></i> čas na řešení, pokud riziko nastane (leží uvnitř procesu a končí s ním)</div>':'')+'</div>';
   }
   root.innerHTML=`<h3 style="margin-bottom:4px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">📊 Gantt pro vedení<span style="flex:1"></span>
       <button class="btn primary sm" onclick="gsXlsx()">⬇ Uložit do Excelu</button><button class="btn ghost sm" onclick="gsClose()">✕ Zavřít</button></h3>
@@ -3299,7 +3299,7 @@ function gsRender(){
         <span style="font-size:11px;font-weight:400;color:var(--text3)">od úrovně:</span>
         <select style="background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px;padding:3px 6px" onchange="gsRiskSet('lv',this.value)">${[['1','všechna aktivní'],['2','střední a vyšší'],['3','jen vysoká']].map(([v,t])=>`<option value="${v}" ${v===GSR.lv?'selected':''}>${t}</option>`).join('')}</select>
         <button class="btn ghost sm" onclick="gsClose();go('risks')">Otevřít registr rizik →</button></h4>
-      <div class="gs-intro" style="margin-bottom:6px">Riziko se váže na <b>proces</b>; v Ganttu je pod řádkem, který tento proces obsahuje. Světlý pruh = doba, kdy riziko hrozí (trvání procesu), sytý pruh za ním = <b>čas na řešení, pokud riziko nastane</b>. Rizika a čas na řešení se zapisují u rizika v registru; tady je můžete rychle doplnit.</div>
+      <div class="gs-intro" style="margin-bottom:6px">Riziko se váže na <b>proces</b>; v Ganttu je pod řádkem, který tento proces obsahuje. Sytý pruh = <b>čas na řešení, pokud riziko nastane</b>. Je součástí procesu: leží <b>uvnitř</b> něj a <b>končí společně s ním</b> (tedy s milníkem navázaným na konec procesu), začíná o zadaný počet dní dřív. Rizika a čas na řešení se zapisují u rizika v registru; tady je můžete rychle doplnit.</div>
       <div class="gs-box"><div class="gs-rk h"><span>Číslo</span><span>Riziko</span><span>Úroveň</span><span>Proces</span><span>Čas na řešení</span><span>Stav v Ganttu</span></div>${riskHTML||'<div style="padding:14px;color:var(--text3);font-size:12.5px">Zatím nejsou žádná aktivní rizika. Zapíšete je v „Rizika projektu“ — v Ganttu se objeví, jakmile u nich vyberete proces a čas na řešení.</div>'}</div></div>
     <div class="gs-sec"><h4>Náhled</h4>${pv}</div></div>`;
 }
@@ -3353,7 +3353,7 @@ function gsXlsx(){
   const HB='#1F2A44', hs=(h,o)=>Object.assign({b:1,fc:'#FFFFFF',bg:HB,h:h||'center',wrap:1},o||{});
   const RK=GSR.on?gsRiskList(M):[];
   const all=[]; rows.forEach(r=>all.push(+new Date(r.start),+new Date(r.end))); milestones.forEach(m=>{if(msValidDate(m.date))all.push(+new Date(m.date))});
-  RK.forEach(x=>{if(x.ex)all.push(+new Date(x.ex.s),+new Date(x.ex.e));if(x.re)all.push(+new Date(x.re.e))});
+  RK.forEach(x=>{if(x.re)all.push(+new Date(x.re.s),+new Date(x.re.e))});
   const lo=Math.min(...all), hi=Math.max(...all), a0=new Date(lo), b0=new Date(hi);
   const months=[]; for(let y=a0.getUTCFullYear(),mo=a0.getUTCMonth();Date.UTC(y,mo,1)<=hi;mo++){if(mo>11){mo=0;y++}months.push({y,m:mo,a:Date.UTC(y,mo,1),b:Date.UTC(y,mo+1,1)})}
   const todayT=pmD(TODAY), nT=7, txt=['Č.','Souhrnný proces','Od','Do','Trvání','Milníky','Zahrnuté procesy'], widths=[5,38,11,11,9,44,46];
@@ -3389,14 +3389,14 @@ function gsXlsx(){
   const riskRow=x=>{
     const base={bd:1,wrap:1,fc:'#7a2e0b',bg:'#FFF4EC'}, ex=x.ex, re=x.re;
     const cells=[{v:x.r.id,s:Object.assign({},base,{h:'center',b:1})},{v:'⚠ '+x.r.t,s:Object.assign({},base,{ind:1})},
-      {v:ex?ex.s:'',t:'d',s:Object.assign({},base,{h:'center'})},{v:ex?ex.e:'',t:'d',s:Object.assign({},base,{h:'center'})},
+      {v:re?re.s:'',t:'d',s:Object.assign({},base,{h:'center'})},{v:re?re.e:'',t:'d',s:Object.assign({},base,{h:'center'})},
       {v:x.d>0?'řešení '+x.d+' d':'—',s:Object.assign({},base,{h:'center'})},
-      {v:`Úroveň ${x.lv} (${lvl(x.lv)}) · ${(RISK_ST[x.r.status||'open']||RISK_ST.open)[0]}${x.p?'':' · proces nezvolen'}${x.d>0?'':' · čas na řešení nezadán'}`,s:base},
+      {v:`Úroveň ${x.lv} (${lvl(x.lv)}) · ${(RISK_ST[x.r.status||'open']||RISK_ST.open)[0]}${x.p?'':' · proces nezvolen'}${x.d>0?'':' · čas na řešení nezadán'}${x.tooLong?' · řešení je delší než proces':''}`,s:base},
       {v:(x.r.mit?'Opatření: '+x.r.mit:'')+(x.r.imp?(x.r.mit?'\n':'')+'Dopad: '+x.r.imp:''),s:Object.assign({},base,{sz:9})}];
-    const e0=ex?pmD(ex.s):null, e1=ex?pmD(ex.e)+PMDAY:null, r0=re?pmD(re.s):null, r1=re?pmD(re.e)+PMDAY:null;
+    const r0=re?pmD(re.s):null, r1=re?pmD(re.e)+PMDAY:null;
     months.forEach(mo=>{
-      const inR=re&&r0<mo.b&&r1>mo.a, inE=ex&&e0<mo.b&&e1>mo.a;
-      cells.push({v:'',s:{bd:1,bg:inR?'#E8590C':(inE?'#F9CBA8':(todayT>=mo.a&&todayT<mo.b?'#FFF1E6':null)),h:'center'}});
+      const inR=re&&r0<mo.b&&r1>mo.a;
+      cells.push({v:'',s:{bd:1,bg:inR?'#E8590C':(todayT>=mo.a&&todayT<mo.b?'#FFF1E6':null),h:'center'}});
     });
     const ln=Math.max(lines('⚠ '+x.r.t,widths[1]-2),lines(cells[5].v,widths[5]),lines(cells[6].v,widths[6]*1.15),1);
     gRows.push({cells,h:Math.max(20,13*ln+6)});
@@ -3405,7 +3405,7 @@ function gsXlsx(){
   if(M.other.length)bodyRow('','Ostatní milníky','','',M.other.map(msLine).join('\n'),'','#9aa1b5',M.other,rows.length);
   if(RK.some(x=>!x.row)){bodyRow('','Ostatní rizika','','','', '','#9aa1b5',[],rows.length);RK.filter(x=>!x.row).forEach(riskRow)}
   gRows.push({cells:[{v:'',s:{}},{v:'◆ = milník (číslo, datum a název jsou ve sloupci „Milníky“). Souhrnný proces trvá od začátku nejdřívějšího po konec nejpozdějšího ze zahrnutých procesů.',s:{fc:'#5c6473',sz:9}}],h:18});
-  if(RK.length)gRows.push({cells:[{v:'',s:{}},{v:'⚠ Riziko: světle oranžový pruh = riziko hrozí (po dobu procesu), sytě oranžový pruh = čas na řešení, pokud riziko nastane.',s:{fc:'#7a2e0b',sz:9}}],h:18});
+  if(RK.length)gRows.push({cells:[{v:'',s:{}},{v:'⚠ Riziko: sytě oranžový pruh = čas na řešení, pokud riziko nastane. Je součástí procesu — leží uvnitř něj a končí společně s ním (s koncem procesu a milníku).',s:{fc:'#7a2e0b',sz:9}}],h:18});
   const sh1={name:'Gantt pro vedení',cols:widths.concat(months.map(()=>3.8)),rows:gRows,merges,freeze:{x:2,y:2}};
   /* list Milníky */
   const hd=(arr)=>({cells:arr.map((t,i)=>({v:t,s:hs(i===1?'left':'center')})),h:20});
@@ -3446,9 +3446,10 @@ function gsRiskList(M,all){
   return risks.filter(r=>gsActiveRisk(r)&&(all||rkBand(rkLvl(r))>=+GSR.lv))
     .sort((a,b)=>rkLvl(b)-rkLvl(a)||String(a.id).localeCompare(String(b.id),'cs',{numeric:true}))
     .map(r=>{const p=r.proc?pmById(r.proc):null, d=Math.max(0,+r.rdays||0);
-      const ex=p?{s:p.start,e:p.end}:null, re=ex&&d?{s:ex.e,e:pmAdd(ex.e,d)}:null;
+      /* čas na řešení je součástí procesu: leží uvnitř něj a končí společně s ním (tedy i s milníkem na jeho konci) */
+      const ex=p?{s:p.start,e:p.end}:null, tooLong=!!(ex&&d&&pmAdd(ex.e,-d)<ex.s), re=ex&&d?{s:tooLong?ex.s:pmAdd(ex.e,-d),e:ex.e}:null;
       const row=p?M.rows.find(x=>(x.g.members||[]).includes(p.id)):null;
-      return {r,p,ex,re,d,row,lv:rkLvl(r)};});
+      return {r,p,ex,re,d,row,tooLong,lv:rkLvl(r)};});
 }
 function gsRiskProc(id,v){const r=risks.find(x=>x.id===id);if(!r)return;r.proc=v;persist('risk',r,risks.indexOf(r));gsRender()}
 function gsRiskDays(id,v){const r=risks.find(x=>x.id===id);if(!r)return;r.rdays=Math.max(0,+v||0);persist('risk',r,risks.indexOf(r));gsRender()}
