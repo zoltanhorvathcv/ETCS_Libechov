@@ -3481,6 +3481,7 @@ function applyProjectMeta(){
 
 /* ================= HROMADNÝ RENDER ================= */
 function renderAll(){
+  milestones.sort((x,y)=>msNumOf(x.id)-msNumOf(y.id)||String(x.id).localeCompare(String(y.id),'cs'));      // vždy podle čísla: M1, M2, M3…
   msSyncAll(); regSampleBtns(); ovSampleBtn();
   computePositions(); applyProjectMeta(); renderLandStats();
   renderTimeline(); renderBoard(); renderMeetings(); renderIssues(); renderDecisions(); renderRisks();
