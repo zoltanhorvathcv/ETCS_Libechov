@@ -1343,7 +1343,7 @@ body.pm-ribdrag{cursor:row-resize;user-select:none}
       </select>
     </div>
     <div class="edit-hint">✎ Editační režim je zapnutý — u karet klikněte na tužku pro úpravu, nebo přidejte novou položku pomocí ＋ v hlavičce sloupce.</div>
-    <div class="add-row"><button class="add-btn" onclick="openEditor('milestone')">＋ Nový milník</button></div>
+    <div class="add-row"><button class="add-btn" onclick="openEditor('milestone')">＋ Nový milník</button><span id="ms-actions" style="display:contents"></span></div>
     <div class="board-filters" id="ms-filters"></div>
     <div class="board" id="board"></div>
   </section>
@@ -2490,6 +2490,7 @@ function openMilestone(id){
     <div class="next-action"><div class="l">Další nutný krok</div><p>${m.next}</p></div>
     <div style="display:flex;gap:9px;margin-top:18px;flex-wrap:wrap">
       <button class="btn primary sm" onclick="openEditor('milestone','${m.id}')">✎ Upravit milník</button>
+      <button class="btn ghost sm ed-only" style="color:var(--blocked)" onclick="msDelete('${m.id}',closeDrawer)">🗑 Smazat milník</button>
       <button class="btn sm" onclick="closeDrawer();go('board');filterMs('${m.id}')">Otevřít nástěnku pro ${m.id}</button>
       <button class="btn ghost sm" onclick="bumpProgress('${m.id}')">Postup +5 %</button>
     </div>`;
@@ -2504,6 +2505,9 @@ function bumpProgress(id){const m=milestones.find(x=>x.id===id);m.progress=Math.
 let msFilter='M4';
 function filterMs(id){msFilter=id;renderBoard()}
 function renderBoard(){
+  if(msFilter!=='all'&&!milestones.some(m=>m.id===msFilter))msFilter='all';
+  const sm=milestones.find(m=>m.id===msFilter);
+  $('#ms-actions').innerHTML=sm?`<button class="btn ghost sm" onclick="openEditor('milestone','${sm.id}')">✎ Upravit ${esc(sm.id)}</button><button class="btn ghost sm" style="color:var(--blocked)" onclick="msDelete('${sm.id}')">🗑 Smazat ${esc(sm.id)}</button>`:'';
   $('#ms-filters').innerHTML=['all',...milestones.map(m=>m.id)].map(id=>
     `<button class="fchip ${msFilter===id?'on':''}" onclick="filterMs('${id}')">${id==='all'?'Všechny milníky':id+' · '+(milestones.find(m=>m.id===id)||{}).name}</button>`).join('');
   const of=$('#owner-filter');
@@ -2600,6 +2604,44 @@ function renderIssues(){
 }
 
 /* ================= DECISIONS TABLE ================= */
+/* ================= MILNÍKY: mazání a zakládání =================
+   Smazání milníku se nejdřív potvrdí v dialogu, který řekne, kde všude je použitý; odkazy na něj se pak
+   odstraní (jinak by na procesech, rozhodnutích či rizicích zůstaly odkazy na milník, který neexistuje). */
+function msUsage(id){
+  return {
+    proc:processes.filter(p=>(p.msStart||[]).includes(id)||(p.msEnd||[]).includes(id)),
+    dec:decisions.filter(x=>x.ms===id), q:questions.filter(x=>x.ms===id), r:risks.filter(x=>x.ms===id),
+    mt:meetings.filter(x=>x.ms===id), dep:milestones.filter(x=>x.dep===id)
+  };
+}
+function msDelete(id,after){
+  const m=milestones.find(x=>x.id===id); if(!m)return;
+  const u=msUsage(id), L=[['procesů',u.proc],['rozhodnutí',u.dec],['otázek',u.q],['rizik',u.r],['schůzek',u.mt],['dalších milníků, které na něm závisejí',u.dep]].filter(x=>x[1].length);
+  pmAsk('Smazat milník?',
+    `<b>${esc(m.id)} · ${esc(m.name||'')}</b> bude smazán.`+(L.length?`<br><br>Je použitý u: ${L.map(([l,a])=>`<b>${a.length}</b> ${l}`).join(', ')}. Odkaz na milník se u nich odebere, samotné položky zůstanou.`:'<br><br>Nikde jinde použitý není.'),
+    'Smazat milník',()=>{
+      const i=milestones.indexOf(m); if(i<0)return;
+      u.proc.forEach(p=>{p.msStart=(p.msStart||[]).filter(x=>x!==id);p.msEnd=(p.msEnd||[]).filter(x=>x!==id);if(p.scope==='map')p.mapEdited=true;pmQueue(p)});
+      [[decisions,'decision',u.dec],[questions,'question',u.q],[risks,'risk',u.r],[meetings,'meeting',u.mt],[milestones,'milestone',u.dep]].forEach(([arr,ent,list])=>list.forEach(o=>{
+        if(o.ms===id)o.ms=''; if(o.dep===id)o.dep=''; persist(ent,o,arr.indexOf(o))}));
+      milestones.splice(i,1); persistDelete('milestone',m);
+      if(msFilter===id)msFilter='all';
+      pmFlush(); renderAll(); if(after)after(); toast('Milník '+id+' smazán');
+    });
+}
+/* nový milník rovnou z procesu: připraví se u začátku nebo konce procesu a po uložení se k procesu připojí */
+function pmMsNewFor(k){
+  if(!subCtx||!subCtx.obj)return;
+  const o=subCtx.obj, pid=o.id, date=k==='msEnd'?o.end:o.start, lab=k==='msEnd'?'konec':'začátek';
+  openEditor('milestone');
+  edCtx.after=m=>{
+    const p=pmById(pid); if(!p)return;
+    p[k]=Array.isArray(p[k])?p[k]:[]; if(!p[k].includes(m.id))p[k].push(m.id);
+    pmSyncMilestones(p); if(p.scope==='map')p.mapEdited=true; pmQueue(p); PM.panelLock=false;
+  };
+  $('#edf-date').value=date||''; $('#edf-name').value=(pmNameOf(o)||'Proces')+' – '+lab;
+}
+
 /* ================= REGISTR RIZIK A ROZHODNUTÍ ================= */
 const RK={st:'',lv:'',q:''}, DK={st:'',rev:'',q:''};
 const rkLvl=r=>({'Nízká':1,'Střední':2,'Vysoká':3}[r.prob]||2)*({'Nízká':1,'Střední':2,'Vysoká':3}[r.sev]||2);
@@ -3125,11 +3167,13 @@ function saveEditor(){
     else if(edCtx.ref)Object.assign(edCtx.ref,o);   // zachová referenci a přepíše hodnoty
     const target=edCtx.isNew?o:edCtx.ref;
     persist(sc.entity,target,arr.indexOf(target));
+    if(edCtx.after){try{edCtx.after(target)}catch(e){}}
   }
   renderAll(); closeEditor();
   toast((edCtx.isNew?'Vytvořeno':'Uloženo')+(ONLINE?' · Supabase':' · DEMO (neuloží se)'));
 }
 function deleteEditor(){
+  if(edCtx.key==='milestone'&&edCtx.ref){msDelete(edCtx.ref.id,closeEditor);return}
   const sc=SCHEMAS[edCtx.key], arr=sc.arr(), i=arr.indexOf(edCtx.ref);
   if(edCtx.key==='concept'&&!pmDropConcept(edCtx.ref))return;
   if(i>-1){arr.splice(i,1); persistDelete(sc.entity,edCtx.ref);}
@@ -9519,7 +9563,7 @@ function pmSubRender(k){
         <select onchange="subCtx.obj.${k}[${i}]=this.value;subFire()">${[['','—']].concat(MS_OPTS())
           .map(([v,t])=>`<option value="${v}" ${v===id?'selected':''}>${esc(t)}</option>`).join('')}</select>
         <button type="button" class="x" onclick="subCtx.obj.${k}.splice(${i},1);pmSubRender('${k}');subFire()">✕</button></div>`).join('');
-    h+=`<button type="button" class="pm-addbtn" data-tip="Milník\nPřipojí k procesu milník, který se bude posouvat spolu s ${k==='msEnd'?'koncem':'začátkem'} procesu (je-li nezamčený)." onclick="subCtx.obj.${k}.push('');pmSubRender('${k}')">＋ Milník</button>`;
+    h+=`<button type="button" class="pm-addbtn" data-tip="Milník\nPřipojí k procesu milník, který se bude posouvat spolu s ${k==='msEnd'?'koncem':'začátkem'} procesu (je-li nezamčený)." onclick="subCtx.obj.${k}.push('');pmSubRender('${k}')">＋ Existující milník</button><button type="button" class="pm-addbtn" data-tip="Nový milník\nZaloží zbrusu nový milník na ${k==='msEnd'?'konci':'začátku'} tohoto procesu (název a datum si upravíte v okně) a hned ho k procesu připojí. Milník se pak posouvá spolu s procesem." onclick="pmMsNewFor('${k}')">＋ Nový milník</button>`;
   }
   host.innerHTML=h;
 }
