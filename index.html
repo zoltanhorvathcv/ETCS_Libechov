@@ -202,17 +202,17 @@ body.in-app .app{display:grid}
 .legend{margin-left:auto;display:flex;gap:14px;font-size:10.5px;color:var(--text3);flex-wrap:wrap}
 .legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:0}
 .tl-scroll{overflow-x:auto;padding:8px 0 4px}
-.tl{position:relative;min-width:980px;height:238px}
-.tl-track{position:absolute;left:0;right:0;top:118px;height:3px;background:rgba(255,255,255,.07);border-radius:2px}
-.tl-progress{position:absolute;left:0;top:118px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--ok),var(--accent));box-shadow:0 0 12px rgba(255,82,0,.55);width:0;transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
-.tl-today{position:absolute;top:52px;bottom:14px;width:1px;background:linear-gradient(180deg,transparent,var(--accent2) 20%,var(--accent2) 80%,transparent)}
+.tl{position:relative;min-width:980px;height:var(--tlh,262px)}
+.tl-track{position:absolute;left:0;right:0;top:var(--ty,118px);height:3px;background:rgba(255,255,255,.07);border-radius:2px}
+.tl-progress{position:absolute;left:0;top:var(--ty,118px);height:3px;border-radius:2px;background:linear-gradient(90deg,var(--ok),var(--accent));box-shadow:0 0 12px rgba(255,82,0,.55);width:0;transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
+.tl-today{position:absolute;top:calc(var(--ty,118px) - 66px);bottom:44px;width:1px;background:linear-gradient(180deg,transparent,var(--accent2) 20%,var(--accent2) 80%,transparent)}
 .tl-today::before{content:'';position:absolute;top:44%;left:-4px;width:9px;height:9px;border-radius:50%;background:var(--accent2);box-shadow:0 0 16px var(--accent2),0 0 4px var(--accent2);animation:pulse 2s infinite}
-.tl-today .today-label{position:absolute;top:-26px;left:-30px;font-family:var(--mono);font-size:9.5px;color:var(--accent2);letter-spacing:.08em;background:rgba(61,130,196,.1);border:1px solid rgba(61,130,196,.3);padding:2px 8px;border-radius:5px;white-space:nowrap}
-.phase-band{position:absolute;top:88px;height:14px;border-radius:7px;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;border:1px solid var(--border)}
+.tl-today .today-label{position:absolute;top:calc(100% + 2px);left:-30px;font-family:var(--mono);font-size:9.5px;color:var(--accent2);letter-spacing:.08em;background:rgba(61,130,196,.1);border:1px solid rgba(61,130,196,.3);padding:2px 8px;border-radius:5px;white-space:nowrap}
+.phase-band{position:absolute;top:auto;bottom:4px;height:14px;border-radius:7px;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;border:1px solid var(--border)}
 .phase-band.current{background:rgba(255,82,0,.1);border-color:rgba(255,82,0,.3);color:var(--accent)}
 .phase-band.done{background:rgba(61,220,151,.05);color:rgba(61,220,151,.6)}
 .phase-band.future{background:rgba(255,255,255,.02)}
-.ms{position:absolute;top:104px;transform:translateX(-50%);cursor:pointer;text-align:center;width:120px;transition:transform .2s}
+.ms{position:absolute;top:calc(var(--ty,118px) - 14px);transform:translateX(-50%);cursor:pointer;text-align:center;width:120px;transition:transform .2s}
 .ms:hover{transform:translateX(-50%) translateY(-3px)}
 .ms .node{width:15px;height:15px;border-radius:50%;margin:0 auto;border:2.5px solid;background:var(--bg);position:relative;z-index:2;transition:all .2s}
 .ms:hover .node{box-shadow:0 0 16px currentColor}
@@ -224,7 +224,11 @@ body.in-app .app{display:grid}
 .ms .ms-code{font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:9px}
 .ms .ms-name{font-size:11.5px;font-weight:600;color:var(--text2);line-height:1.3;margin-top:2px}
 .ms .ms-date{font-family:var(--mono);font-size:9.5px;color:var(--text3);margin-top:3px}
-.ms.above{top:auto;bottom:96px;display:flex;flex-direction:column-reverse}
+.ms.above{top:auto;bottom:calc(var(--tlh,262px) - var(--ty,118px) - 24px);display:flex;flex-direction:column-reverse}
+.ms .stem{width:1px;margin:0 auto;background:linear-gradient(180deg,rgba(255,255,255,.25),rgba(255,255,255,.08))}
+.tl-tick{position:absolute;bottom:46px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;font-family:var(--mono);font-size:9px;color:var(--text3);pointer-events:none}
+.tl-tick i{width:1px;height:6px;background:var(--border2)}.tl-tick b{color:var(--text2)}
+.tl-und{position:absolute;left:8px;top:6px;font-size:11px;color:var(--text3)}.tl-und a{color:var(--accent);cursor:pointer}
 .ms.above>div{padding-bottom:14px}
 .ms .ms-status{margin-top:5px}
 .ms.selected .node{box-shadow:0 0 0 5px rgba(255,82,0,.15),0 0 18px currentColor}
@@ -2270,10 +2274,19 @@ let TODAY_POS=47.5;
 
 /* Přepočítá pozice milníků na časové ose (0–100 %) z jejich data a rozsahu projektu.
    Díky tomu se milník po změně data sám posune na roadmapě i na časové ose. */
+/* Rozsah roadmapy se bere z dat milníků a dneška (s malou rezervou po stranách), ne z pevných dat projektu —
+   milník mimo pevný rozsah dřív skončil nacpaný na kraji osy a překrýval ostatní. */
+const msValidDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(String(d||''));
+const TL={s:0,e:1,lo:0,hi:1};
 function computePositions(){
-  const s=+new Date(project.start), e=+new Date(project.end), span=Math.max(1,e-s);
-  const pct=d=>Math.max(2,Math.min(98,((+new Date(d)-s)/span)*100));
-  milestones.forEach(m=>{ if(m.date&&m.date!=='—') m.pos=+pct(m.date).toFixed(2); });
+  const D=864e5, t0=+new Date(TODAY), ts=milestones.filter(m=>msValidDate(m.date)).map(m=>+new Date(m.date));
+  let lo,hi;
+  if(ts.length){lo=Math.min(t0,...ts);hi=Math.max(t0,...ts)}
+  else{lo=+new Date(project.start);hi=+new Date(project.end);if(isNaN(lo)||isNaN(hi)){lo=t0-90*D;hi=t0+270*D}}
+  const span=Math.max(hi-lo,150*D), mid=(lo+hi)/2, half=span/2*1.14;
+  TL.s=mid-half; TL.e=mid+half; TL.lo=lo; TL.hi=hi;
+  const pct=d=>Math.max(1.5,Math.min(98.5,((+new Date(d)-TL.s)/(TL.e-TL.s))*100));
+  milestones.forEach(m=>{ if(msValidDate(m.date)) m.pos=+pct(m.date).toFixed(2); });
   TODAY_POS=+pct(TODAY).toFixed(2);
 }
 
@@ -2356,7 +2369,7 @@ const landStatus={done:'Dokončeno',track:'Probíhá podle plánu',risk:'Ohrože
 let waveOffset=0;
 
 function buildWave(){
-  pStart=+new Date(project.start); pEnd=+new Date(project.end);
+  pStart=TL.s; pEnd=TL.e;        // stejný rozsah jako roadmapa v Přehledu — z dat milníků
   let top='',topB='';
   for(let x=0;x<=WAVE.W;x+=18){const y=waveY(x),y2=waveY(x+400)+26;
     top+=(x===0?`M ${x} ${y}`:` L ${x} ${y}`);
@@ -2368,7 +2381,7 @@ function buildWave(){
   // Plánované i proběhlé schůzky jako kosočtverce na roadmapě
   let mNodes='';
   meetings.forEach(m=>{
-    if(!m.date||m.date==='—')return;
+    if(!msValidDate(m.date)||+new Date(m.date)<pStart||+new Date(m.date)>pEnd)return;
     const x=dateX(m.date),y=waveY(x),pl=!!m.planned,c=pl?'#FF5200':'#5F80A8';
     mNodes+=`<g class="ms-hit" opacity="${pl?1:.7}" onclick="enterApp('meetings')">
       <rect x="${x-4.5}" y="${y+22}" width="9" height="9" rx="1.5" transform="rotate(45 ${x} ${y+26.5})" fill="${pl?'none':c}" stroke="${c}" stroke-width="1.6"/>
@@ -2378,7 +2391,7 @@ function buildWave(){
   });
 
   let nodes='',lastX=-1e9,lastHigh=false;
-  milestones.forEach(m=>{
+  milestones.filter(m=>msValidDate(m.date)).sort((a,b)=>a.pos-b.pos).forEach(m=>{
     const x=dateX(m.date),y=waveY(x),c=landColor[m.status]||'#888';
     const cur=m.status==='risk'||m.status==='track';
     const q='Q'+(Math.floor(new Date(m.date).getMonth()/3)+1);
@@ -2390,9 +2403,9 @@ function buildWave(){
     nodes+=`<g class="ms-hit" opacity="${dim?.55:1}" onclick="enterApp();setTimeout(()=>openMilestone('${m.id}'),350)">
       <line x1="${x}" y1="${118+dy}" x2="${x}" y2="${y-13}" stroke="${c}" stroke-width="1" opacity=".5"/>
       <circle cx="${x}" cy="${112+dy}" r="4" fill="${c}"/>
-      <text x="${tx}" y="${106+dy}" text-anchor="${ta}" fill="${c}" font-family="Inter" font-size="14.5" font-weight="700">${m.id} · ${q} 2026</text>
+      <text x="${tx}" y="${106+dy}" text-anchor="${ta}" fill="${c}" font-family="Inter" font-size="14.5" font-weight="700">${m.id} · ${q} ${new Date(m.date).getFullYear()}</text>
       <text x="${tx}" y="${128+dy}" text-anchor="${ta}" class="ms-name-l" fill="${dim?'#8d93a6':'#e8eaf2'}" font-family="Inter" font-size="13" font-weight="600">${m.name}</text>
-      <text x="${tx}" y="${148+dy}" text-anchor="${ta}" fill="#9aa1b5" font-family="Inter" font-size="11">• ${m.short}</text>
+      <text x="${tx}" y="${148+dy}" text-anchor="${ta}" fill="#9aa1b5" font-family="Inter" font-size="11">${m.short?'• '+esc(m.short):''}</text>
       <text x="${tx}" y="${168+dy}" text-anchor="${ta}" fill="${c}" font-family="Inter" font-size="10.5" font-weight="700" letter-spacing="1">● ${landStatus[m.status].toUpperCase()}${m.status!=='done'?' · '+fdate(m.date):''}</text>
       ${m.status==='done'
         ?`<circle cx="${x}" cy="${y}" r="10" fill="${c}"/><text x="${x}" y="${y+4}" text-anchor="middle" fill="#06281a" font-size="11" font-weight="800" font-family="Inter">✓</text>`
@@ -2469,7 +2482,7 @@ function renderLandStats(){
   $('#land-stats').innerHTML=`
   <span class="land-stat"><span class="sdot" style="color:var(--ok);background:var(--ok)"></span><b>${doneN} / ${milestones.length}</b>&nbsp;milníků dokončeno</span>
   <span class="land-stat"><span class="sdot" style="color:var(--accent);background:var(--accent)"></span>celkový postup&nbsp;<b>${project.progress} %</b></span>
-  <span class="land-stat"><span class="sdot" style="color:var(--risk);background:var(--risk)"></span>${nm?`další: <b>&nbsp;${nm.id} · ${fdate(nm.date)}</b>&nbsp;· zbývá <b>${daysTo(nm.date)} dní</b>`:'žádný milník není zadán'}</span>
+  <span class="land-stat"><span class="sdot" style="color:var(--risk);background:var(--risk)"></span>${nm?`další: <b>&nbsp;${nm.id} · ${fdate(nm.date)}</b>&nbsp;· ${daysTo(nm.date)<0?'po termínu o <b>'+(-daysTo(nm.date))+' dní</b>':'zbývá <b>'+daysTo(nm.date)+' dní</b>'}`:'žádný milník není zadán'}</span>
   <span class="land-stat"><span class="sdot" style="color:var(--blocked);background:var(--blocked)"></span><b>${blockingQ}</b>&nbsp;otevřené otázky blokují bránu</span>`;
 }
 
@@ -2504,23 +2517,45 @@ function msPhaseBands(){
 }
 function renderTimeline(){
   const tl=$('#tl');
+  const ms=milestones.filter(m=>msValidDate(m.date)).sort((a,b)=>a.pos-b.pos), und=milestones.filter(m=>!msValidDate(m.date));
+  const W=Math.max(980,(tl.parentElement&&tl.parentElement.clientWidth)||980,ms.length*96), LV=70;
+  /* popisky milníků se podle polohy rozdělí do pater nad a pod osou, aby se nepřekrývaly */
+  const slots=[['b',0],['a',0],['b',1],['a',1],['b',2],['a',2],['b',3],['a',3]], last=slots.map(()=>-1e9), lvl={};
+  ms.forEach(m=>{
+    const x=m.pos/100*W; let i=last.findIndex(v=>x-v>=136);
+    if(i<0)i=last.indexOf(Math.min(...last));
+    last[i]=x; lvl[m.id]=slots[i];
+  });
+  const la=Math.max(0,...ms.map(m=>lvl[m.id][0]==='a'?lvl[m.id][1]:0)), lb=Math.max(0,...ms.map(m=>lvl[m.id][0]==='b'?lvl[m.id][1]:0));
+  const ty=118+la*LV, tlh=ty+150+lb*LV+62;
+  tl.style.minWidth=W+'px'; tl.style.setProperty('--ty',ty+'px'); tl.style.setProperty('--tlh',tlh+'px');
   let h=`<div class="tl-track"></div><div class="tl-progress" id="tlp"></div>`;
-  msPhaseBands().forEach(p=>{h+=`<div class="phase-band ${p.cls}" style="left:${p.from}%;width:${p.to-p.from}%">${esc(p.name)}</div>`});
-  h+=`<svg class="dep" width="100%" height="100%">`;
-  milestones.filter(m=>m.dep).forEach(m=>{
-    const from=milestones.find(x=>x.id===m.dep);
-    if(from)h+=`<path d="M ${from.pos}% 119 C ${(from.pos+m.pos)/2}% 60, ${(from.pos+m.pos)/2}% 60, ${m.pos}% 119" style="stroke:rgba(255,82,0,.22);fill:none;stroke-dasharray:4 4"/>`;
+  /* osa s čtvrtletími */
+  {const M=['led','úno','bře','dub','kvě','čvn','čvc','srp','zář','říj','lis','pro'];
+   let d=new Date(TL.s); d=new Date(d.getFullYear(),Math.ceil(d.getMonth()/3)*3,1);
+   for(let g=0;d<=new Date(TL.e)&&g<80;g++,d=new Date(d.getFullYear(),d.getMonth()+3,1)){
+     const x=(+d-TL.s)/(TL.e-TL.s)*100; if(x<0||x>100)continue;
+     h+=`<div class="tl-tick" style="left:${x.toFixed(2)}%"><i></i><span>${M[d.getMonth()]}${d.getMonth()===0?' <b>'+d.getFullYear()+'</b>':''}</span></div>`;
+   }}
+  msPhaseBands().forEach(p=>{h+=`<div class="phase-band ${p.cls}" title="${esc(p.name)}" style="left:${p.from}%;width:${p.to-p.from}%"><span style="overflow:hidden;text-overflow:ellipsis;padding:0 6px">${esc(p.name)}</span></div>`});
+  h+=`<svg class="dep" width="${W}" height="${tlh}">`;
+  ms.filter(m=>m.dep).forEach(m=>{
+    const from=ms.find(x=>x.id===m.dep); if(!from)return;
+    const x1=from.pos/100*W, x2=m.pos/100*W, xm=(x1+x2)/2;
+    h+=`<path d="M ${x1} ${ty+1} C ${xm} ${ty-58}, ${xm} ${ty-58}, ${x2} ${ty+1}" style="stroke:rgba(255,82,0,.22);fill:none;stroke-dasharray:4 4"/>`;
   });
   h+=`</svg>`;
   h+=`<div class="tl-today" style="left:${TODAY_POS}%"><span class="today-label">DNES · ${fdate(TODAY)}</span></div>`;
-  milestones.forEach((m,i)=>{
-    h+=`<div class="ms ${m.status}${i%2?' above':''}" style="left:${m.pos}%" onclick="openMilestone('${m.id}')" id="msn-${m.id}">
-      <div class="node"></div>
-      <div><div class="ms-code">${m.id} · ${fdate(m.date)}</div>
-      <div class="ms-name">${m.name}</div>
+  ms.forEach(m=>{
+    const [side,L]=lvl[m.id];
+    h+=`<div class="ms ${m.status}${side==='a'?' above':''}" style="left:${m.pos}%" onclick="openMilestone('${m.id}')" id="msn-${m.id}">
+      <div class="node"></div>${L?`<div class="stem" style="height:${L*LV}px"></div>`:''}
+      <div><div class="ms-code">${m.id} · ${rkDate(m.date)}</div>
+      <div class="ms-name">${esc(m.name||'')}</div>
       <div class="ms-status">${chip(m.status)}</div></div>
       ${edDot('milestone',m.id)}</div>`;
   });
+  if(und.length)h+=`<div class="tl-und">Bez data (nezobrazeno na ose): ${und.map(m=>`<a onclick="openMilestone('${m.id}')">${esc(m.id)} · ${esc(m.name||'')}</a>`).join(', ')}</div>`;
   tl.innerHTML=h;
 }
 
@@ -3429,14 +3464,14 @@ function applyProjectMeta(){
    set('kpi-q-sub',(nm0?'blokují '+nm0.id+' · ':'')+questions.filter(q=>q.status==='done').length+' vyřešeno');
    const ot=tasks.filter(t=>t.status!=='done'), ov=ot.filter(t=>t.over||(t.due&&t.due!=='—'&&t.due<TODAY));
    set('kpi-to',ov.length); set('kpi-to-sub','z '+ot.length+' otevřených akcí');
-   const tt=document.getElementById('tl-title'); if(tt){const M=['leden','únor','březen','duben','květen','červen','červenec','srpen','září','říjen','listopad','prosinec'],a=new Date(project.start),b=new Date(project.end);
-     tt.textContent=isNaN(a)||isNaN(b)?'Roadmapa':'Roadmapa · '+M[a.getMonth()]+' — '+M[b.getMonth()]+' '+b.getFullYear()}}
+   const tt=document.getElementById('tl-title'); if(tt){const M=['leden','únor','březen','duben','květen','červen','červenec','srpen','září','říjen','listopad','prosinec'],a=new Date(TL.lo),b=new Date(TL.hi);
+     tt.textContent=isNaN(a)||isNaN(b)?'Roadmapa':'Roadmapa · '+M[a.getMonth()]+' '+a.getFullYear()+' — '+M[b.getMonth()]+' '+b.getFullYear()}}
   set('kpi-progress',project.progress);
   const nm=nextMilestone(), d=nm?daysTo(nm.date):0;
   set('kpi-next',nm?nm.id+' · '+nm.name:'—');
   set('kpi-next-sub',nm?'Termín '+fdate(nm.date)+(nm.date&&nm.date!=='—'?' '+new Date(nm.date).getFullYear():''):'Zatím žádný milník');
-  set('kpi-days',nm?d:'—'); const ds=document.getElementById('kpi-days'); if(ds)ds.innerHTML=nm?d+'<span class="unit"> dní</span>':'—';
-  set('kpi-days-sub',nm?'do brány '+nm.id:'');
+  set('kpi-days',nm?d:'—'); const ds=document.getElementById('kpi-days'); if(ds){ds.innerHTML=nm?Math.abs(d)+'<span class="unit"> dní</span>':'—';ds.style.color=nm&&d<0?'var(--blocked)':''}
+  set('kpi-days-sub',nm?(d<0?'po termínu brány '+nm.id:'do brány '+nm.id):'');
 }
 
 /* ================= HROMADNÝ RENDER ================= */
