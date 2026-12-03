@@ -1379,7 +1379,7 @@ body.pm-ribdrag{cursor:row-resize;user-select:none}
       </select>
     </div>
     <div class="edit-hint">✎ Editační režim je zapnutý — u karet klikněte na tužku pro úpravu, nebo přidejte novou položku pomocí ＋ v hlavičce sloupce.</div>
-    <div class="add-row"><button class="add-btn" onclick="openEditor('milestone')">＋ Nový milník</button><span id="ms-actions" style="display:contents"></span></div>
+    <div class="add-row"><button class="add-btn" onclick="openEditor('milestone')">＋ Nový milník</button><button class="btn ghost sm ed-only" id="tk-sample" style="color:var(--blocked)" title="Smaže vzorové úkoly T-01 až T-05, které aplikace obsahovala od začátku. Před smazáním se zeptám." onclick="regDeleteSample('task')">🗑 Smazat vzorové úkoly</button><span id="ms-actions" style="display:contents"></span></div>
     <div class="board-filters" id="ms-filters"></div>
     <div class="board" id="board"></div>
   </section>
@@ -1389,6 +1389,7 @@ body.pm-ribdrag{cursor:row-resize;user-select:none}
     <div class="section-title" style="margin-top:0"><h2>Inteligence schůzek</h2><span>každá schůzka sytí log rozhodnutí a otázek</span>
       <div class="spacer"></div>
       <button class="btn ghost sm" onclick="openEditor('meeting')">+ Přidat schůzku</button>
+      <button class="btn ghost sm ed-only" id="mt-sample" style="color:var(--blocked)" title="Smaže vzorové schůzky, které aplikace obsahovala od začátku. Před smazáním se zeptám." onclick="regDeleteSample('meeting')">🗑 Smazat vzorové schůzky</button>
       <button class="btn primary sm" onclick="go('ai')">✦ Zpracovat přepis</button>
     </div>
     <div class="edit-hint">✎ Tip: schůzku označenou jako „plánovaná" uvidíte jako kosočtverec přímo na roadmapě na úvodní stránce.</div>
@@ -1477,7 +1478,8 @@ Tip: můžete vložit i strukturovaný výstup, který jste si ručně připravi
   <!-- ================= OTÁZKY ================= -->
   <section class="view" id="view-issues">
     <div class="section-title" style="margin-top:0"><h2>Log otázek a problémů</h2><span>ne seznam úkolů — otázky, kvůli kterým projekt existuje</span></div>
-    <div class="add-row"><button class="add-btn" onclick="openEditor('question')">＋ Nová otázka</button></div>
+    <div class="add-row"><button class="add-btn" onclick="openEditor('question')">＋ Nová otázka</button>
+      <button class="btn ghost sm ed-only" id="qk-sample" style="color:var(--blocked)" title="Smaže vzorové otázky Q-01 až Q-05, které aplikace obsahovala od začátku. Před smazáním se zeptám." onclick="regDeleteSample('question')">🗑 Smazat vzorové otázky</button></div>
     <div id="issue-log"></div>
   </section>
 
@@ -3141,22 +3143,28 @@ function renderDecisions(){
     :`<tr><td colspan="8" style="text-align:center;color:var(--text3);padding:26px">${decisions.length?'Filtru nic neodpovídá.':'Zatím žádné rozhodnutí. Přidejte ho tlačítkem „＋ Nové rozhodnutí“.'}</td></tr>`;
 }
 /* vzorová data z původního demo projektu: rizika R-01…R-04 a rozhodnutí D-01…D-07 */
-const REG_SAMPLE={risk:['R-01','R-02','R-03','R-04'],decision:['D-01','D-02','D-03','D-04','D-05','D-06','D-07']};
-const regSampleLeft=k=>(k==='risk'?risks:decisions).filter(x=>REG_SAMPLE[k].includes(x.id));
+const REG_SAMPLE_CFG={
+  risk:{arr:()=>risks,btn:'rk-sample',adj:'vzorová',noun:'rizika',ids:['R-01','R-02','R-03','R-04'],label:x=>x.id+' · '+x.t},
+  decision:{arr:()=>decisions,btn:'dk-sample',adj:'vzorová',noun:'rozhodnutí',ids:['D-01','D-02','D-03','D-04','D-05','D-06','D-07'],label:x=>x.id+' · '+x.t},
+  question:{arr:()=>questions,btn:'qk-sample',adj:'vzorové',noun:'otázky',ids:['Q-01','Q-02','Q-03','Q-04','Q-05'],label:x=>x.id+' · '+x.q},
+  task:{arr:()=>tasks,btn:'tk-sample',adj:'vzorové',noun:'úkoly',ids:['T-01','T-02','T-03','T-04','T-05'],label:x=>x.id+' · '+x.t},
+  meeting:{arr:()=>meetings,btn:'mt-sample',adj:'vzorové',noun:'schůzky',titles:['Zahajovací workshop','Revize technické architektury','Validační schůzka se stakeholdery','Revize rizik','Závěrečná doporučovací rada'],label:x=>x.t+' · '+(x.date||'')}
+};
+const regSampleLeft=k=>{const c=REG_SAMPLE_CFG[k];return c.arr().filter(x=>c.ids?c.ids.includes(x.id):c.titles.includes(x.t))};
 function regSampleBtns(){
-  [['risk','rk-sample','rizik'],['decision','dk-sample','rozhodnutí']].forEach(([k,id,l])=>{
-    const b=document.getElementById(id); if(!b)return; const n=regSampleLeft(k).length;
-    b.style.display=n?'':'none'; b.textContent=`🗑 Smazat vzorová ${l==='rizik'?'rizika':'rozhodnutí'} (${n})`;
+  Object.keys(REG_SAMPLE_CFG).forEach(k=>{
+    const c=REG_SAMPLE_CFG[k], b=document.getElementById(c.btn); if(!b)return; const n=regSampleLeft(k).length;
+    if(n)b.style.removeProperty('display'); else b.style.setProperty('display','none','important');      // .ed-only má display s !important
+    b.textContent=`🗑 Smazat ${c.adj} ${c.noun} (${n})`;
   });
 }
 function regDeleteSample(k){
-  const arr=k==='risk'?risks:decisions, list=regSampleLeft(k); if(!list.length)return;
-  const ent=k, nm=k==='risk'?'rizika':'rozhodnutí';
-  pmAsk(`Smazat vzorová ${nm}?`,
-    `Budou smazány položky, které aplikace obsahovala od začátku:<ul style="margin:6px 0 0 18px">${list.map(x=>`<li><b>${esc(x.id)}</b> · ${esc(x.t)}</li>`).join('')}</ul><br>Vaše vlastní záznamy (s jinými čísly) zůstanou.`,
+  const c=REG_SAMPLE_CFG[k], arr=c.arr(), list=regSampleLeft(k); if(!list.length)return;
+  pmAsk(`Smazat ${c.adj} ${c.noun}?`,
+    `Budou smazány položky, které aplikace obsahovala od začátku:<ul style="margin:6px 0 0 18px">${list.map(x=>`<li>${esc(c.label(x))}</li>`).join('')}</ul><br>Vaše vlastní záznamy zůstanou.`,
     `Smazat ${list.length} ${list.length===1?'položku':(list.length<5?'položky':'položek')}`,()=>{
-      list.forEach(x=>{const i=arr.indexOf(x); if(i>-1){arr.splice(i,1);persistDelete(ent,x)}});
-      renderAll(); toast(`Smazáno ${list.length} vzorových ${nm}`);
+      list.forEach(x=>{const i=arr.indexOf(x); if(i>-1){arr.splice(i,1);persistDelete(k,x)}});
+      renderAll(); toast(`Smazáno ${list.length}: ${c.adj} ${c.noun}`);
     });
 }
 /* export seznamu do Excelu — bez knihoven, tytéž dva pomocníky jako u Ganttu (pmZip) */
@@ -3345,7 +3353,7 @@ function applyProjectMeta(){
 
 /* ================= HROMADNÝ RENDER ================= */
 function renderAll(){
-  msSyncAll();
+  msSyncAll(); regSampleBtns();
   computePositions(); applyProjectMeta(); renderLandStats();
   renderTimeline(); renderBoard(); renderMeetings(); renderIssues(); renderDecisions(); renderRisks();
   renderFeeds(); renderRiskCompact(); syncCounts(); buildWave();
