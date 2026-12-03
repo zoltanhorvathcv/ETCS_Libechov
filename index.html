@@ -5267,6 +5267,7 @@ function pmRenderV(host,list,SK,rBefore){
       <path d="${shape}" fill="${fill}" stroke="${stroke}" stroke-width="${on?2.6:2}" ${dash}/>`;
     const cc=Math.min(5,g.h/3);
     s+=`<path d="M ${g.x+2.6} ${g.y+cc} V ${g.y+g.h-cc}" stroke="${over?'#ff5c6a':col}" stroke-width="3.4" stroke-linecap="round"/>`;
+    s+=pmRiskSegSVG(p,g,true,SK);
     /* text uvnitř: název, pod ním popis, dole gestor — co se nevejde, zkrátí se */
     const hasKids=pmAll().some(x=>x.parent===p.id);
     const fs=Math.min(16,Math.max(6,[12.5,12,11.5][Math.min(2,pmDepth(p))]*rz)), fs2=Math.max(5.5,fs-1.6);
@@ -5436,8 +5437,29 @@ function pmSyncStickyV(host){
 /* ================= VYKRESLENÍ ================= */
 /* Šrafa a šipky sdílí vodorovná i svislá osa. „auto-start-reverse“ otočí
    šipku na začátku čáry — tu kreslí obousměrná vazba. */
+/* Čas na řešení rizika je součástí procesu: v mapě je to označený úsek na jeho konci (délka podle počtu dní, nejvýš celý proces).
+   Termíny a vazby se kvůli němu neposouvají. */
+function pmRiskSeg(p){
+  const rs=risks.filter(r=>r.proc===p.id&&gsActiveRisk(r)&&+r.rdays>0); if(!rs.length)return null;
+  const d=Math.max(...rs.map(r=>+r.rdays)), tot=pmDays(p.start,p.end)+1;
+  return {d,frac:Math.min(1,d/Math.max(1,tot)),ids:rs.map(r=>r.id),over:d>tot,
+    tip:'Čas na řešení rizika (součást procesu, končí s ním)\n'+rs.map(r=>r.id+' · '+r.t+' — '+r.rdays+' dní').join('\n')};
+}
+function pmRiskSegSVG(p,g,vertical,SK){
+  const k=pmRiskSeg(p); if(!k)return '';
+  /* jen šrafovaný úsek a značka ⚠ v rohu — texty procesu pod ním zůstanou čitelné, podrobnosti jsou v bublině */
+  if(vertical){
+    const h=Math.max(6,g.h*k.frac), y0=g.y+g.h-h;
+    return `<g class="pmrisk"><rect x="${g.x+4}" y="${y0+1}" width="${Math.max(2,g.w-8)}" height="${Math.max(2,h-3)}" rx="3" fill="url(#pmRisk)" stroke="#ff8a5c" stroke-width="1" stroke-dasharray="3 2"><title>${escXml(k.tip)}</title></rect>`
+      +(h>=14&&g.w>=30?`<text x="${g.x+g.w-10}" y="${y0+11}" text-anchor="end" font-size="10" font-weight="700" fill="#ff8a5c" font-family="Inter,sans-serif" stroke="${SK.bg}" stroke-width="2.4" paint-order="stroke" pointer-events="none">⚠</text>`:'')+'</g>';
+  }
+  const w=Math.max(6,g.w*k.frac), x0=g.x+g.w-w;
+  return `<g class="pmrisk"><rect x="${x0+1}" y="${g.y+3}" width="${Math.max(2,w-4)}" height="${Math.max(2,g.h-6)}" rx="3" fill="url(#pmRisk)" stroke="#ff8a5c" stroke-width="1" stroke-dasharray="3 2"><title>${escXml(k.tip)}</title></rect>`
+    +(w>=22&&g.h>=14?`<text x="${x0+9}" y="${g.y+g.h/2+3.5}" font-size="10" font-weight="700" fill="#ff8a5c" font-family="Inter,sans-serif" stroke="${SK.bg}" stroke-width="2.4" paint-order="stroke" pointer-events="none">⚠</text>`:'')+'</g>';
+}
 function pmDefsSVG(SK){
   return `<defs>
+    <pattern id="pmRisk" width="6" height="6" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="rgba(255,138,92,.18)"/><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(255,138,92,.8)" stroke-width="2"/></pattern>
     <pattern id="pmHatch" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
       <line x1="0" y1="0" x2="0" y2="7" stroke="${SK.hatch}" stroke-width="2.4"/>
     </pattern>
@@ -5718,6 +5740,7 @@ function renderPMap(){
     /* proužek leží přesně na svislé hraně segmentu, aby netrčel do zkosení */
     const cc=Math.min(5,g.h/3);
     s+=`<path d="M ${g.x+2.6} ${g.y+cc} V ${g.y+g.h-cc}" stroke="${over?'#ff5c6a':col}" stroke-width="3.4" stroke-linecap="round"/>`;
+    s+=pmRiskSegSVG(p,g,false,SK);
     const kids=pmAll().filter(x=>x.parent===p.id).length;
     let tx0=g.x+10;
     if(kids){
@@ -6427,6 +6450,7 @@ function pmRenderLegend(){
   let h=`<div class="row"><span class="grp">Fáze</span>${faze.join('')||'<span class="it off">zatím bez barvy</span>'}</div>`;
   h+=`<div class="row"><span class="grp">Stav</span>${stavy.map(k=>it(swDot(PM_STATUSCOL[k]||'#8b97b1'),PM_STATUSLBL[k]||k)).join('')}</div>`;
   h+=`<div class="row"><span class="grp">Zralost</span>${zral.map(k=>it(zsw[k]||'',zlbl[k]||k)).join('')}</div>`;
+  if(list.some(p=>pmRiskSeg(p)))h+=`<div class="row"><span class="grp">Rizika</span>${it('<span class="sw" style="border-color:#ff8a5c;background:repeating-linear-gradient(45deg,rgba(255,138,92,.8) 0 2px,rgba(255,138,92,.18) 2px 5px)"></span>','⚠ čas na řešení rizika (úsek na konci procesu; termíny se neposouvají)')}</div>`;
   if(grps.length)h+=`<div class="row"><span class="grp">Rámečky</span>${grps.map(g=>it(swBox(pmHex(g.color)||'#8b97b1'),g.name)).join('')}</div>`;
   if(open){
     if(volne.length)h+=`<div class="row"><span class="grp">Volné barvy</span>${volne.join('')}</div>`;
