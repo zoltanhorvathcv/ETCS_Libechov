@@ -547,6 +547,11 @@ body.pm-tdrag,body.pm-tdrag *{cursor:grabbing!important;user-select:none}
 body.authed #edit-toggle{display:inline-flex}
 body.authed #auth-btn{border-color:rgba(61,220,151,.35);color:var(--ok)}
 #edit-toggle.on{background:linear-gradient(135deg,#FF6A2E,#E64500);border-color:rgba(255,82,0,.5);color:#fff}
+.pm-ext-hide{display:none}
+#pmx-bar{display:none;position:fixed;top:8px;right:16px;z-index:90;gap:10px;align-items:center;padding:5px 10px;border-radius:10px;background:rgba(21,27,42,.92);border:1px solid var(--border2);font-size:12px;color:var(--text2);box-shadow:0 4px 14px rgba(0,0,0,.4)}
+body.pm-ext #pmx-bar{display:flex}
+body.pm-ext #pm-viewbar,body.pm-ext #pm-help,body.pm-ext #pm-helpbox,body.pm-ext .pm-legend,body.pm-ext #pm-legshow{display:none!important}
+#pm-extbtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .lm-legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:8px;margin:6px 0 10px}
 .lm-lg{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--border);border-radius:9px;padding:8px 10px;background:var(--panel);font-size:11.5px;line-height:1.45;color:var(--text2)}
 .lm-lg b{display:block;color:var(--text);font-size:12px;margin-bottom:1px}
@@ -555,7 +560,8 @@ body.authed #auth-btn{border-color:rgba(61,220,151,.35);color:var(--ok)}
 .lm-dg i.a{top:4px;background:var(--text3)}.lm-dg i.b{top:18px}
 .lm-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
 .lm-tools input[type=search],.lm-tools select{background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:inherit;font-size:12.5px;padding:6px 10px}
-.lm-tools input[type=search]{min-width:290px}
+.modal .lm-tools input[type=search]{min-width:290px;width:290px}
+.modal .lm-tools select,.modal .lm-sugbox select{width:auto}
 .lm-chk{display:flex;gap:5px;align-items:center;font-size:12px;color:var(--text2);margin:0;text-transform:none;letter-spacing:0}
 .lm-chk input{width:auto}
 .lm-wrap{flex:1;min-height:120px;overflow:auto;border:1px solid var(--border);border-radius:10px}
@@ -568,6 +574,9 @@ body.authed #auth-btn{border-color:rgba(61,220,151,.35);color:var(--ok)}
 .lm-row .x:hover{color:var(--blocked);border-color:var(--blocked)}
 .lm-row .st{font-size:10.5px;font-weight:600}
 .lm-row .st.bad{color:var(--blocked)}.lm-row .st.ok{color:var(--ok)}.lm-row .st.neu{color:var(--text3)}
+.lm-sugbox{border:1px solid var(--border2);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:rgba(255,255,255,.02)}
+.lm-srow{grid-template-columns:30px minmax(260px,1fr) 70px 64px minmax(160px,230px);cursor:default}
+.lm-srow input[type=checkbox]{width:auto}
 .lm-add{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;padding:10px;border:1px dashed var(--border2);border-radius:10px}
 .lm-add select,.lm-add input{background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:inherit;font-size:12px;padding:5px 7px}
 .rl-box{display:flex;flex-direction:column;gap:3px;max-height:150px;overflow:auto;border:1px solid var(--border);border-radius:9px;padding:6px 8px;background:var(--bg)}
@@ -1852,6 +1861,7 @@ Tip: můžete vložit i strukturovaný výstup, který jste si ručně připravi
       <button class="btn ghost sm" id="pm-tree" onclick="pmViewDialog()">👁 Zobrazení</button>
       <button class="btn ghost sm" id="pm-outbtn" onclick="pmOutOpen()">📦 Výstupy</button>
       <button class="btn ghost sm" id="pm-orient" onclick="pmToggleOrient()" title="Přepne časovou osu mezi vodorovnou a svislou — svisle plyne čas shora dolů a souběžné procesy stojí ve sloupcích">↕ Svislá osa</button>
+      <button class="btn ghost sm" id="pm-extbtn" onclick="pmxToggle()" title="Druhý monitor\nOtevře druhé okno, které ukazuje pokračování mapy vedle toho, co vidíte v tomto okně. Přetáhněte ho na druhý monitor (nejlépe maximalizovat). Posun v jednom okně posouvá i druhé, takže vidíte dvojnásobnou šířku mapy. Druhé okno je jen ke čtení.">🖥 Druhý monitor</button>
       <button class="btn ghost sm" id="pm-linksbtn" onclick="lmOpen()" title="Správa vazeb\nVšechny vazby otevřené varianty (nebo mapy) v jednom okně: kdo na koho navazuje, jakého typu, s jakou prodlevou. Tady je vidíte, upravujete, přidáváte i mažete.">🔗 Vazby</button>
       <button class="btn ghost sm" id="pm-rel" onclick="pmToggleRel()" title="Zvýrazní všechny souvislosti právě vybraného procesu nebo vazby — vazby i procesy na jejich druhém konci">🔗 Souvislosti</button>
       <button class="btn ghost sm" id="pm-jsonexp" onclick="pmExportJSON(PM.mode==='map'?'map':PM.conceptId)" title="Stáhnout otevřenou variantu (nebo mapu) jako soubor JSON — procesy, výstupy, vazby, osoby a subjekty">⬇ Export JSON</button>
@@ -1876,6 +1886,9 @@ Tip: můžete vložit i strukturovaný výstup, který jste si ručně připravi
         <button type="button" class="x" onclick="pmPreview(false)" title="Zavřít náhled">✕</button>
       </div>
       <div id="pm-gpop"></div>
+      <div id="pmx-bar"><b>Rozšíření mapy</b><span id="pmx-lbl"></span>
+        <button type="button" class="btn ghost sm" title="Přepne, zda toto okno ukazuje pokračování vpravo, nebo vlevo od hlavního okna" onclick="pmxFlip()">⇄ Přepnout stranu</button>
+        <button type="button" class="btn ghost sm" onclick="window.close()">✕ Zavřít</button></div>
       <div id="pm-dlg" class="pm-dlg" role="dialog" aria-label="Úprava procesu">
         <div class="pm-dlg-h" id="pm-dlg-h">
           <b>Úprava procesu</b><span class="pm-dlg-sc" id="pm-dlg-sc"></span>
@@ -2837,8 +2850,10 @@ function lmHTML(inWin){
       <input id="lm-q" type="search" placeholder="Hledat podle čísla nebo názvu procesu…" value="${esc(LM.q)}" oninput="LM.q=this.value;lmRender()">
       <select id="lm-t" onchange="LM.t=this.value;lmRender()">${[['','Všechny typy'],['N','Neutrální'],['FS','FS'],['SS','SS'],['FF','FF']].map(([v,t])=>`<option value="${v}" ${v===LM.t?'selected':''}>${t}</option>`).join('')}</select>
       <label class="lm-chk"><input type="checkbox" id="lm-v" ${LM.v?'checked':''} onchange="LM.v=this.checked;lmRender()"> jen porušené</label>
+      <button class="btn ghost sm" title="Návrhy vazeb z polohy procesů\nAplikace projde procesy a navrhne vazby tam, kde se konec jednoho kryje se začátkem druhého (FS), nebo začínají či končí společně (SS, FF). Nic se nepřidá, dokud návrhy nezaškrtnete a nepotvrdíte." onclick="lmSugOpen()">💡 Navrhnout vazby z polohy</button>
       <span id="lm-sum" style="margin-left:auto;font-size:12px;color:var(--text3)"></span>
     </div>
+    <div id="lm-sug"></div>
     <div class="lm-wrap"><div id="lm-body"></div></div>
     <div id="lm-add"></div>`;
 }
@@ -2860,7 +2875,7 @@ function lmOpenWin(){
     '<style>body{display:block!important;overflow:auto!important;padding:16px 20px;min-height:100vh}#lm-win-root{display:flex;flex-direction:column;min-height:calc(100vh - 32px)}#lm-win-root .lm-wrap{max-height:none}</style></head><body class="'+document.body.className.replace(/\b(in-app)\b/g,'$1')+'"><div id="lm-win-root"></div></body></html>');
   w.document.close();
   /* inline obsluha událostí v okně hledá funkce v jeho globálním prostoru — předáme mu je */
-  ['lmClose','lmRender','lmSet','lmFrom','lmTo','lmDel','lmAdd','lmPick','lmOpenWin'].forEach(n=>{w[n]=window[n]});
+  ['lmClose','lmRender','lmSet','lmFrom','lmTo','lmDel','lmAdd','lmPick','lmOpenWin','lmSugOpen','lmSugClose','lmSugAll','lmSugSet','lmSugTol','lmSugAdd'].forEach(n=>{w[n]=window[n]});
   w.LM=LM; w.esc=esc;
   w.document.getElementById('lm-win-root').innerHTML=lmHTML(true);
   w.addEventListener('focus',()=>{if(LM.win===w)lmRender()});          // po návratu do okna zobrazit aktuální data
@@ -2884,6 +2899,7 @@ function lmStatus(r){
 }
 function lmRender(){
   if(!LM.doc||!lmEl('lm-body'))return;
+  lmSugRender();
   const ed=lmEdit(), dis=ed?'':' disabled', all=lmRows(), q=pmNorm(LM.q).trim();
   const rows=all.filter(r=>{
     if(LM.t&&(LM.t==='N'?!!r.l.type:r.l.type!==LM.t))return false;
@@ -2950,6 +2966,66 @@ function lmAdd(){
   histPush(); tp.links=Array.isArray(tp.links)?tp.links:[];
   tp.links.push({from:f,type:lmEl('lm-ntype').value,lag:+lmEl('lm-nlag').value||0,subj:'',note:''});
   LM.sel=f+'>'+t; lmChanged([tp]); lmRender(); toast('Vazba přidána');
+}
+/* ---- návrhy vazeb z polohy procesů (stejný výpočet jako v průvodci zpevněním; nic se nepřidá bez potvrzení) ---- */
+const LM_TOLS={week:7,month:30,quarter:91};
+function lmSugCompute(tol){
+  return pmInferLinks(pmAll(),tol).filter(l=>l.guess).map(l=>({from:l.from,to:l.to,type:l.type,lag:l.lag,why:l.why,on:false}))
+    .sort((a,b)=>pmNumCmp(pmById(a.to),pmById(b.to))||pmNumCmp(pmById(a.from),pmById(b.from)));
+}
+function lmSugOpen(){
+  const tol=LM_TOLS[PM.unit]||30;
+  LM.sug={tol,items:lmSugCompute(tol)}; lmRender();
+  const e=lmEl('lm-sug'); if(e&&e.scrollIntoView)e.scrollIntoView({block:'nearest'});
+}
+function lmSugClose(){LM.sug=null;lmRender()}
+function lmSugTol(v){if(!LM.sug)return;LM.sug.tol=+v||7;LM.sug.items=lmSugCompute(LM.sug.tol);lmRender()}
+function lmSugAll(on){if(!LM.sug)return;LM.sug.items.forEach(x=>x.on=on);lmRender()}
+function lmSugSet(i,k,v){
+  const x=LM.sug&&LM.sug.items[i]; if(!x)return;
+  if(k==='on')x.on=!!v; else if(k==='lag')x.lag=+v||0; else x.type=v;
+  const n=lmEl('lm-sug-n'); if(n)n.textContent=LM.sug.items.filter(y=>y.on).length;
+}
+function lmSugRender(){
+  const host=lmEl('lm-sug'); if(!host)return;
+  if(!LM.sug){host.innerHTML='';return}
+  const ed=lmEdit(), it=LM.sug.items, q=pmNorm(LM.q).trim();
+  const show=it.map((x,i)=>[x,i]).filter(([x])=>!q||pmNorm(lmLab(pmById(x.from))+' '+lmLab(pmById(x.to))).includes(q));
+  const dis=ed?'':' disabled';
+  host.innerHTML=`<div class="lm-sugbox">
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px">
+      <b style="font-size:13px">Návrhy vazeb z polohy procesů (${it.length})</b>
+      <span style="font-size:11.5px;color:var(--text3)">Tolerance shody termínů:</span>
+      <select onchange="lmSugTol(this.value)" style="background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px;padding:3px 6px">${[[3,'3 dny'],[7,'týden'],[14,'2 týdny'],[30,'měsíc'],[91,'čtvrtletí']].map(([v,t])=>`<option value="${v}" ${v===LM.sug.tol?'selected':''}>${t}</option>`).join('')}</select>
+      <span style="flex:1"></span>
+      <button class="btn ghost sm" onclick="lmSugAll(true)"${dis}>Zaškrtnout vše</button>
+      <button class="btn ghost sm" onclick="lmSugAll(false)"${dis}>Odškrtnout vše</button>
+      <button class="btn primary sm" onclick="lmSugAdd()"${dis}>Přidat vybrané (<span id="lm-sug-n">${it.filter(x=>x.on).length}</span>)</button>
+      <button class="btn ghost sm" onclick="lmSugClose()">Zavřít návrhy</button>
+    </div>
+    <div style="font-size:11.5px;color:var(--text3);margin-bottom:6px">Rodič a potomek se nenavrhují (termíny rodiče se odvozují z potomků). Vazby, které už existují, se nenabízejí znovu.${ed?'':' Pro přidání zapněte v hlavním okně „✎ Úpravy“.'}</div>
+    ${it.length?`<div class="lm-wrap" style="max-height:300px">${show.map(([x,i])=>{const A=pmById(x.from),B=pmById(x.to);
+      return `<div class="lm-row lm-srow"><input type="checkbox"${dis} ${x.on?'checked':''} onchange="lmSugSet(${i},'on',this.checked)">
+        <span><b>${esc(pmNumLabel(A)||'')}</b> ${esc(pmNameOf(A))} <span style="color:var(--text3)">→</span> <b>${esc(pmNumLabel(B)||'')}</b> ${esc(pmNameOf(B))}</span>
+        <select${dis} onchange="lmSugSet(${i},'type',this.value)">${['FS','SS','FF'].map(t=>`<option ${t===x.type?'selected':''}>${t}</option>`).join('')}</select>
+        <input type="number"${dis} value="${x.lag||0}" title="Prodleva ve dnech" onchange="lmSugSet(${i},'lag',this.value)">
+        <span class="st neu">${esc(x.why.replace('návrh: ',''))}</span></div>`}).join('')||'<div style="padding:14px;text-align:center;color:var(--text3);font-size:12px">Filtru nic neodpovídá.</div>'}</div>`
+      :'<div class="pm-hint" style="padding:8px 0">Při této toleranci aplikace žádné další vazby nenavrhuje. Zkuste zvolit větší toleranci.</div>'}
+  </div>`;
+}
+function lmSugAdd(){
+  if(!LM.sug)return;
+  const pick=LM.sug.items.filter(x=>x.on); if(!pick.length){toast('Zaškrtněte aspoň jeden návrh');return}
+  histPush(); let ok=0,skip=0; const touched=new Set(), done=new Set();
+  pick.forEach(x=>{
+    const t=pmById(x.to), bad=t?pmLinkBad(t,x.from,-1):'x';
+    if(bad){skip++;return}
+    t.links=Array.isArray(t.links)?t.links:[]; t.links.push({from:x.from,type:x.type,lag:+x.lag||0,subj:'',note:''});
+    touched.add(t); done.add(x); ok++;
+  });
+  LM.sug.items=LM.sug.items.filter(x=>!done.has(x));
+  lmChanged([...touched]); lmRender();
+  toast(`Přidáno ${ok} vazeb${skip?` (přeskočeno ${skip} — vytvořily by kruh nebo už existují)`:''}`);
 }
 /* klik na řádek = vazba je vybraná v konceptu (zvýrazní se a plátno se na ni posune) */
 function lmPick(ev,i){
@@ -3572,7 +3648,7 @@ function normalizeData(){
 function idOf(entity,o){const idf=(SCHEMAS[entity]||{}).idf||'id';return String(o[idf]||o.id||o.t||o.name)}
 async function boot(){
   normalizeData();
-  if(SUPA.url&&SUPA.anonKey&&window.supabase){
+  if(SUPA.url&&SUPA.anonKey&&window.supabase&&!PM_EXT){
     try{
       sb=window.supabase.createClient(SUPA.url,SUPA.anonKey);
       const {data,error}=await sb.from('pi_entities').select('*').eq('project_id',SUPA.projectId).order('sort');
@@ -3587,6 +3663,7 @@ async function boot(){
     }catch(e){ console.warn('Supabase nedostupné → DEMO režim:',e.message||e); badge('DEMO režim (offline)','var(--risk)','offline'); }
   } else { badge('DEMO režim','var(--text3)','demo'); }
   normalizeData(); renderAll();
+  if(PM_EXT)pmxInit();
 }
 /* Stavy indikátoru připojení a jejich význam — zobrazí se po najetí myší. */
 let SYNC_STATE='demo';
@@ -4844,6 +4921,7 @@ function pmDefsSVG(SK){
   </defs>`;
 }
 function renderPMap(){
+  pmxPush();
   const host=$('#pm-canvas'); if(!host)return;
   try{if(pmDirty.size&&!PM.panelLock&&!pmDrag)pmFlush()}catch(e){}     // změna výběru, zavření pásu karet apod. — uložit hned, ne až za chvíli
   /* Výběr procesu vysune pás karet a plátno se o jeho výšku posune —
@@ -7566,8 +7644,8 @@ function pmNewProcess(){
 }
 
 /* ================= ODVOZENÍ VAZEB Z GEOMETRIE ================= */
-function pmInferLinks(list){
-  const tol={week:7,month:30,quarter:91}[PM.unit];
+function pmInferLinks(list,tolOv){
+  const tol=tolOv||{week:7,month:30,quarter:91}[PM.unit];
   const out=[], has=(a,b)=>out.some(o=>o.from===a&&o.to===b);
   const linked=(a,b)=>{const p=list.find(x=>x.id===b);return p&&(p.links||[]).some(l=>l.from===a)};
 
@@ -11484,7 +11562,7 @@ function pmAutoStCands(){
   return processes.filter(p=>p.scope===sc&&(p.status||'idle')==='idle'&&p.start&&p.end&&p.start<=t&&t<=p.end);
 }
 function pmAutoStatus(){
-  if(PM.print||PM.gallery||PM.pend||pmDrag)return;
+  if(PM_EXT||PM.print||PM.gallery||PM.pend||pmDrag)return;
   if($('#pm-autost').classList.contains('open'))return;
   const key=pmScope()+'|'+TODAY; if(PM._asAsked[key])return;
   const c=pmAutoStCands(); if(!c.length)return;
@@ -11817,9 +11895,103 @@ closeStreamPick();
   else if(PM.placing){PM.placing=null;renderPMap();toast('Vkládání podprocesu zrušeno')}
   else if(PM.splitMode)pmSetSplit(false);
   else if(PM.sel.length||PM.link){PM.sel=[];PM.link=null;renderPMap()}
-  if(document.body.classList.contains('pm-full'))pmToggleFull();
+  if(document.body.classList.contains('pm-full')&&!PM_EXT)pmToggleFull();
 }});
 const mq=matchMedia('(max-width:1000px)');const fix=()=>{document.querySelectorAll('.two-col').forEach(n=>n.style.gridTemplateColumns=mq.matches?'1fr':'')};mq.addEventListener('change',fix);fix();
+/* ================= DRUHÝ MONITOR: ROZŠÍŘENÍ MAPY DO DRUHÉHO OKNA =================
+   Hlavní okno otevře druhé okno téže aplikace (?ext=right). To si nic nenačítá z databáze: dostává od hlavního okna
+   kopii dat a nastavení pohledu a ukazuje to, co je v mapě vedle hlavního okna (vpravo, nebo vlevo). Posun plátna
+   se synchronizuje oběma směry. Druhé okno je jen ke čtení a nic neukládá. */
+const PM_EXT=(()=>{try{return new URLSearchParams(location.search).get('ext')}catch(e){return null}})();
+const PMX={win:null,dir:PM_EXT==='left'?'left':'right',t:0,ready:false,applying:0,pw:0,sig:'',bound:false,timer:0};
+const pmxOrigin=()=>location.protocol==='file:'?'*':location.origin;
+function pmxSnap(){
+  return {t:'pmx-state',d:{processes,milestones,concepts,outputs,pmgroups,people,orgUnits,staff,roles,project,
+    PM:{mode:PM.mode,conceptId:PM.conceptId,unit:PM.unit,zoom:PM.zoom,focus:PM.focus,sel:PM.sel,link:PM.link,linkFocus:PM.linkFocus,rel:PM.rel,gallery:false}}};
+}
+function pmxPush(force){
+  if(PM_EXT||!PMX.win)return;
+  if(PMX.win.closed){pmxClosed();return}
+  clearTimeout(PMX.t);
+  PMX.t=setTimeout(()=>{try{PMX.win.postMessage(pmxSnap(),pmxOrigin());pmxSendScroll()}catch(e){}},force?0:180);
+}
+function pmxHost(){return document.getElementById('pm-canvas')}
+function pmxSendScroll(){
+  const h=pmxHost(); if(!h)return;
+  const m={t:'pmx-scroll',x:h.scrollLeft,y:h.scrollTop,w:h.clientWidth};
+  try{ if(PM_EXT){m.dir=PMX.dir;(window.opener||{}).postMessage&&window.opener.postMessage(m,pmxOrigin())} else if(PMX.win&&!PMX.win.closed)PMX.win.postMessage(m,pmxOrigin()) }catch(e){}
+}
+function pmxApplyScroll(m){
+  const h=pmxHost(); if(!h)return;
+  PMX.applying=Date.now();
+  if(PM_EXT){
+    PMX.pw=m.w; const sgn=PMX.dir==='left'?-1:1;
+    h.scrollLeft=Math.max(0,m.x+sgn*m.w); h.scrollTop=m.y;
+  }else{
+    if(m.dir)PMX.dir=m.dir; const sgn=PMX.dir==='left'?-1:1;
+    h.scrollLeft=Math.max(0,m.x-sgn*h.clientWidth); h.scrollTop=m.y;
+  }
+}
+function pmxBind(){
+  const h=pmxHost(); if(!h||PMX.bound)return; PMX.bound=true;
+  let raf=0;
+  h.addEventListener('scroll',()=>{
+    if(Date.now()-PMX.applying<120)return;           // ozvěna posunu, který jsme právě sami nastavili
+    if(raf)return; raf=requestAnimationFrame(()=>{raf=0;pmxSendScroll()});
+  },{passive:true});
+}
+function pmxClosed(){
+  PMX.win=null; const b=document.getElementById('pm-extbtn'); if(b)b.classList.remove('on');
+}
+function pmxToggle(){
+  if(PMX.win&&!PMX.win.closed){try{PMX.win.close()}catch(e){}pmxClosed();return}
+  const url=location.href.split('#')[0].split('?')[0]+'?ext=right';
+  const w=window.open(url,'pm-ext-window','popup=yes,left='+Math.round((window.screenX||window.screenLeft||0)+window.outerWidth)+',top='+Math.round(window.screenY||window.screenTop||0)+',width='+window.outerWidth+',height='+window.outerHeight);
+  if(!w){toast('Prohlížeč zablokoval nové okno — povolte pro tuto stránku vyskakovací okna a zkuste to znovu');return}
+  PMX.win=w; PMX.dir='right'; pmxBind();
+  const b=document.getElementById('pm-extbtn'); if(b)b.classList.add('on');
+  clearInterval(PMX.timer); PMX.timer=setInterval(()=>{if(PMX.win&&PMX.win.closed){pmxClosed();clearInterval(PMX.timer)}},1000);
+  toast('Druhé okno otevřeno — přetáhněte ho na druhý monitor');
+}
+function pmxFlip(){
+  PMX.dir=PMX.dir==='left'?'right':'left'; pmxLabel();
+  try{window.opener.postMessage({t:'pmx-dir',dir:PMX.dir},pmxOrigin())}catch(e){}
+  pmxSendScroll();
+}
+const pmxLabel=()=>{const e=document.getElementById('pmx-lbl');if(e)e.textContent=PMX.dir==='left'?'· pokračování vlevo od hlavního okna':'· pokračování vpravo od hlavního okna'};
+/* druhé okno: zapnout režim náhledu a požádat hlavní okno o data */
+function pmxInit(){
+  document.body.classList.add('in-app','pm-full','pm-view','pm-ext');
+  document.body.classList.remove('editing');
+  document.title='Mapa — druhý monitor';
+  go('pmap'); pmxLabel(); pmxBind();
+  const hello=()=>{if(PMX.ready)return;try{window.opener.postMessage({t:'pmx-hello'},pmxOrigin())}catch(e){}setTimeout(hello,500)};
+  hello();
+  window.addEventListener('beforeunload',()=>{try{window.opener.postMessage({t:'pmx-bye'},pmxOrigin())}catch(e){}});
+}
+function pmxApply(d){
+  processes=d.processes; milestones=d.milestones; concepts=d.concepts; outputs=d.outputs; pmgroups=d.pmgroups;
+  people=d.people; orgUnits=d.orgUnits; staff=d.staff; roles=d.roles; project=d.project;
+  Object.assign(PM,d.PM); PM.gallery=false; PM.ribH=0;
+  document.body.classList.remove('editing'); document.body.classList.add('in-app');
+  const v=document.getElementById('view-pmap'); if(v&&!v.classList.contains('active'))go('pmap');
+  PM.gallery=false; pmFitHeight(); renderPMap();
+}
+window.addEventListener('message',e=>{
+  const d=e.data; if(!d||typeof d.t!=='string'||d.t.indexOf('pmx-')!==0)return;
+  if(PM_EXT){
+    if(e.source!==window.opener)return;
+    if(d.t==='pmx-state'){PMX.ready=true;pmxApply(d.d)}
+    else if(d.t==='pmx-scroll')pmxApplyScroll(d);
+  }else{
+    if(!PMX.win||e.source!==PMX.win)return;
+    if(d.t==='pmx-hello')pmxPush(true);
+    else if(d.t==='pmx-scroll')pmxApplyScroll(d);
+    else if(d.t==='pmx-dir')PMX.dir=d.dir;
+    else if(d.t==='pmx-bye')pmxClosed();
+  }
+});
+window.addEventListener('pagehide',()=>{if(PMX.win&&!PMX.win.closed){try{PMX.win.close()}catch(e){}}});
 boot();
 </script>
 </body>
