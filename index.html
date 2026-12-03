@@ -547,6 +547,29 @@ body.pm-tdrag,body.pm-tdrag *{cursor:grabbing!important;user-select:none}
 body.authed #edit-toggle{display:inline-flex}
 body.authed #auth-btn{border-color:rgba(61,220,151,.35);color:var(--ok)}
 #edit-toggle.on{background:linear-gradient(135deg,#FF6A2E,#E64500);border-color:rgba(255,82,0,.5);color:#fff}
+.lm-legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:8px;margin:6px 0 10px}
+.lm-lg{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--border);border-radius:9px;padding:8px 10px;background:var(--panel);font-size:11.5px;line-height:1.45;color:var(--text2)}
+.lm-lg b{display:block;color:var(--text);font-size:12px;margin-bottom:1px}
+.lm-dg{position:relative;width:62px;height:30px;flex:none;margin-top:2px}
+.lm-dg i{position:absolute;height:7px;border-radius:3px;background:var(--accent2)}
+.lm-dg i.a{top:4px;background:var(--text3)}.lm-dg i.b{top:18px}
+.lm-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.lm-tools input[type=search],.lm-tools select{background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:inherit;font-size:12.5px;padding:6px 10px}
+.lm-tools input[type=search]{min-width:290px}
+.lm-chk{display:flex;gap:5px;align-items:center;font-size:12px;color:var(--text2);margin:0;text-transform:none;letter-spacing:0}
+.lm-chk input{width:auto}
+.lm-wrap{flex:1;min-height:120px;overflow:auto;border:1px solid var(--border);border-radius:10px}
+.lm-row{display:grid;grid-template-columns:minmax(170px,1.4fr) minmax(170px,1.4fr) 138px 64px 30px minmax(110px,1fr) minmax(110px,1fr) 104px 28px;gap:6px;align-items:center;padding:5px 8px;border-bottom:1px solid var(--border)}
+.lm-row.h{position:sticky;top:0;z-index:2;background:var(--panel2);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);padding:7px 8px}
+.lm-row select,.lm-row input[type=text],.lm-row input[type=number]{width:100%;min-width:0;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:inherit;font-size:11.5px;padding:4px 6px}
+.lm-row input:disabled,.lm-row select:disabled{opacity:.7}
+.lm-row{cursor:pointer}.lm-row.sel{background:rgba(255,82,0,.14);box-shadow:inset 3px 0 0 var(--accent)}
+.lm-row .x{width:26px;height:26px;border-radius:6px;border:1px solid var(--border2);background:var(--panel2);color:var(--text3);cursor:pointer}
+.lm-row .x:hover{color:var(--blocked);border-color:var(--blocked)}
+.lm-row .st{font-size:10.5px;font-weight:600}
+.lm-row .st.bad{color:var(--blocked)}.lm-row .st.ok{color:var(--ok)}.lm-row .st.neu{color:var(--text3)}
+.lm-add{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;padding:10px;border:1px dashed var(--border2);border-radius:10px}
+.lm-add select,.lm-add input{background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:inherit;font-size:12px;padding:5px 7px}
 .rl-box{display:flex;flex-direction:column;gap:3px;max-height:150px;overflow:auto;border:1px solid var(--border);border-radius:9px;padding:6px 8px;background:var(--bg)}
 .modal .rl-row{display:flex;align-items:center;gap:8px;margin:0;text-transform:none;letter-spacing:0;font-size:12px;color:var(--text2);cursor:pointer}
 .modal .rl-row input{width:auto;flex:none;padding:0}
@@ -1829,6 +1852,7 @@ Tip: můžete vložit i strukturovaný výstup, který jste si ručně připravi
       <button class="btn ghost sm" id="pm-tree" onclick="pmViewDialog()">👁 Zobrazení</button>
       <button class="btn ghost sm" id="pm-outbtn" onclick="pmOutOpen()">📦 Výstupy</button>
       <button class="btn ghost sm" id="pm-orient" onclick="pmToggleOrient()" title="Přepne časovou osu mezi vodorovnou a svislou — svisle plyne čas shora dolů a souběžné procesy stojí ve sloupcích">↕ Svislá osa</button>
+      <button class="btn ghost sm" id="pm-linksbtn" onclick="lmOpen()" title="Správa vazeb\nVšechny vazby otevřené varianty (nebo mapy) v jednom okně: kdo na koho navazuje, jakého typu, s jakou prodlevou. Tady je vidíte, upravujete, přidáváte i mažete.">🔗 Vazby</button>
       <button class="btn ghost sm" id="pm-rel" onclick="pmToggleRel()" title="Zvýrazní všechny souvislosti právě vybraného procesu nebo vazby — vazby i procesy na jejich druhém konci">🔗 Souvislosti</button>
       <button class="btn ghost sm" id="pm-jsonexp" onclick="pmExportJSON(PM.mode==='map'?'map':PM.conceptId)" title="Stáhnout otevřenou variantu (nebo mapu) jako soubor JSON — procesy, výstupy, vazby, osoby a subjekty">⬇ Export JSON</button>
       <button class="btn ghost sm" id="pm-mapexp" onclick="pmMapDialog()" title="Vytisknout nebo uložit mapu se všemi procesy a vazbami do PDF">⎙ Mapa do PDF</button>
@@ -2024,6 +2048,10 @@ Tip: můžete vložit i strukturovaný výstup, který jste si ručně připravi
       <button class="btn primary" id="pm-ask-ok" onclick="pmAskEnd(true)">OK</button>
     </div>
   </div>
+</div>
+
+<div class="modal-veil" id="pm-links-dlg" style="z-index:85" onclick="if(event.target===this)lmClose()">
+  <div class="modal" style="width:min(1240px,97vw);max-height:92vh;display:flex;flex-direction:column;padding:20px 22px" id="lm-modal-root"></div>
 </div>
 
 <div class="modal-veil" id="pm-autost" style="z-index:300">
@@ -2774,6 +2802,180 @@ function msApplySave(o){
     [[questions,'question'],[decisions,'decision'],[risks,'risk'],[meetings,'meeting']].forEach(([arr,ent])=>arr.forEach(x=>{if(x.ms===oldId){x.ms=o.id;persist(ent,x,arr.indexOf(x))}}));
     milestones.forEach(m=>{if(m.dep===oldId){m.dep=o.id;persist('milestone',m,milestones.indexOf(m))}});
   }
+}
+
+/* ================= SPRÁVA VAZEB (jedno okno pro celou variantu / mapu) =================
+   Vazba se ukládá u následníka (p.links = na koho navazuji). Okno je sbírá ze všech procesů otevřené varianty
+   nebo mapy, takže je vidět, kolik jich je a jaké jsou, a dají se upravovat z jednoho místa.
+   Okno jde otevřít i jako samostatné okno prohlížeče (vedle konceptu): jeho obsah vytváří a obsluhuje tato stránka,
+   takže jde o tatáž data; výběr vazby se v něm zvýrazní v konceptu a naopak. */
+const LM={q:'',t:'',v:false,sel:'',doc:null,win:null,open:false,rows:[]};
+const LM_TYPES=[['','neutrální'],['FS','FS · konec → začátek'],['SS','SS · začátek → začátek'],['FF','FF · konec → konec']];
+const LM_LEGEND=[
+  ['N','Neutrální','Jen spojnice: „tohle souvisí s tamtím“. Nemá časový význam, nic nehlídá ani neposouvá. V konceptu je to nejběžnější.','<i class="a" style="left:0;width:34px;opacity:.5"></i><i class="b" style="left:28px;width:34px;opacity:.5"></i>'],
+  ['FS','FS — konec → začátek','Následník smí začít až po skončení předchůdce. Nejčastější časová vazba (např. projekt, potom stavba).','<i class="a" style="left:0;width:30px"></i><i class="b" style="left:30px;width:32px"></i>'],
+  ['SS','SS — začátek → začátek','Následník smí začít až po začátku předchůdce. Pro souběžné procesy, které se rozjíždějí spolu.','<i class="a" style="left:0;width:44px"></i><i class="b" style="left:0;width:58px"></i>'],
+  ['FF','FF — konec → konec','Následník smí skončit až po skončení předchůdce. Pro procesy, které se musí dokončit společně.','<i class="a" style="left:0;width:56px"></i><i class="b" style="left:22px;width:40px"></i>'],
+  ['L','Prodleva (dny)','Kladné číslo = čekání po splnění vazby (např. 14 dní na schválení). Záporné = povolený překryv.','<i class="a" style="left:0;width:26px"></i><i class="b" style="left:40px;width:22px"></i>'],
+  ['B','↔ Obousměrná','Šipka na obou koncích: vzájemná výměna podkladů mezi souběžnými procesy. Bez časového významu.','<i class="a" style="left:0;width:48px;opacity:.5"></i><i class="b" style="left:6px;width:48px;opacity:.5"></i>']
+];
+const lmEl=id=>(LM.doc||document).getElementById(id);
+const lmKey=r=>r.l.from+'>'+r.p.id;
+function lmRows(){
+  const list=pmAll(), ids=new Set(list.map(p=>p.id)), out=[];
+  list.forEach(p=>(p.links||[]).forEach((l,i)=>{if(l&&ids.has(l.from))out.push({p,l,i,a:pmById(l.from)})}));
+  return out.sort((x,y)=>pmNumCmp(x.p,y.p)||pmNumCmp(x.a,y.a));
+}
+const lmLab=p=>p?((pmNumLabel(p)||'')+' '+(pmNameOf(p)||'(bez názvu)')).trim():'';
+const lmScopeName=()=>PM.mode==='map'?'Procesní mapa':((pmConcept()||{}).name||'');
+function lmHTML(inWin){
+  return `<h3 style="margin-bottom:6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">Vazby <span style="font-size:12px;font-weight:400;color:var(--text3)">${esc(lmScopeName())}</span><span style="flex:1"></span>
+      ${inWin?'':'<button class="btn ghost sm" title="Otevře správu vazeb v samostatném okně prohlížeče, které můžete mít vedle konceptu. Vybraná vazba se v konceptu zvýrazní." onclick="lmOpenWin()">⧉ Otevřít v novém okně</button>'}
+      <button class="btn ghost sm" onclick="lmClose()">✕ Zavřít</button></h3>
+    <div class="lm-legend">${LM_LEGEND.map(([k,t,d,g])=>`<div class="lm-lg"><div class="lm-dg">${g}</div><div><b>${t}</b>${d}</div></div>`).join('')}</div>
+    <div class="lm-tools">
+      <input id="lm-q" type="search" placeholder="Hledat podle čísla nebo názvu procesu…" value="${esc(LM.q)}" oninput="LM.q=this.value;lmRender()">
+      <select id="lm-t" onchange="LM.t=this.value;lmRender()">${[['','Všechny typy'],['N','Neutrální'],['FS','FS'],['SS','SS'],['FF','FF']].map(([v,t])=>`<option value="${v}" ${v===LM.t?'selected':''}>${t}</option>`).join('')}</select>
+      <label class="lm-chk"><input type="checkbox" id="lm-v" ${LM.v?'checked':''} onchange="LM.v=this.checked;lmRender()"> jen porušené</label>
+      <span id="lm-sum" style="margin-left:auto;font-size:12px;color:var(--text3)"></span>
+    </div>
+    <div class="lm-wrap"><div id="lm-body"></div></div>
+    <div id="lm-add"></div>`;
+}
+function lmOpen(){
+  lmWinClose();
+  LM.doc=document; LM.open=true;
+  $('#lm-modal-root').innerHTML=lmHTML(false);
+  $('#pm-links-dlg').classList.add('open'); lmRender();
+}
+/* samostatné okno prohlížeče: stránku mu vytvoří tato aplikace a funkce okna jsou její funkce */
+function lmOpenWin(){
+  const w=window.open('','pm-links-window','popup=yes,width=1320,height=780,resizable=yes,scrollbars=yes');
+  if(!w){toast('Prohlížeč zablokoval nové okno — povolte pro tuto stránku vyskakovací okna a zkuste to znovu');return}
+  $('#pm-links-dlg').classList.remove('open');
+  LM.win=w; LM.doc=w.document; LM.open=true;
+  const css=[...document.querySelectorAll('style')].map(x=>x.outerHTML).join('\n')+[...document.querySelectorAll('link[rel=stylesheet]')].map(x=>x.outerHTML).join('\n');
+  w.document.open();
+  w.document.write('<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vazby — '+esc(lmScopeName())+'</title>'+css+
+    '<style>body{display:block!important;overflow:auto!important;padding:16px 20px;min-height:100vh}#lm-win-root{display:flex;flex-direction:column;min-height:calc(100vh - 32px)}#lm-win-root .lm-wrap{max-height:none}</style></head><body class="'+document.body.className.replace(/\b(in-app)\b/g,'$1')+'"><div id="lm-win-root"></div></body></html>');
+  w.document.close();
+  /* inline obsluha událostí v okně hledá funkce v jeho globálním prostoru — předáme mu je */
+  ['lmClose','lmRender','lmSet','lmFrom','lmTo','lmDel','lmAdd','lmPick','lmOpenWin'].forEach(n=>{w[n]=window[n]});
+  w.LM=LM; w.esc=esc;
+  w.document.getElementById('lm-win-root').innerHTML=lmHTML(true);
+  w.addEventListener('focus',()=>{if(LM.win===w)lmRender()});          // po návratu do okna zobrazit aktuální data
+  w.addEventListener('beforeunload',()=>{if(LM.win===w){LM.win=null;LM.open=false;LM.doc=null}});
+  lmRender();
+}
+function lmWinClose(){
+  const w=LM.win; LM.win=null;
+  if(w&&!w.closed){try{w.close()}catch(e){}}
+}
+function lmClose(){
+  if(LM.win&&!LM.win.closed){lmWinClose()}
+  $('#pm-links-dlg').classList.remove('open');
+  LM.open=false; LM.doc=null;
+}
+window.addEventListener('pagehide',()=>{if(LM.win&&!LM.win.closed){try{LM.win.close()}catch(e){}}});
+const lmEdit=()=>document.body.classList.contains('editing');
+function lmStatus(r){
+  if(!r.l.type)return ['neutrální','neu','Bez časového významu'];
+  return pmViolated(r.l,r.p)?['porušená ⚠','bad','Následník je naplánovaný dřív, než vazba dovoluje']:['v pořádku','ok','Termíny vazbu splňují'];
+}
+function lmRender(){
+  if(!LM.doc||!lmEl('lm-body'))return;
+  const ed=lmEdit(), dis=ed?'':' disabled', all=lmRows(), q=pmNorm(LM.q).trim();
+  const rows=all.filter(r=>{
+    if(LM.t&&(LM.t==='N'?!!r.l.type:r.l.type!==LM.t))return false;
+    if(LM.v&&lmStatus(r)[1]!=='bad')return false;
+    if(q&&!pmNorm(lmLab(r.p)+' '+lmLab(r.a)+' '+(r.l.subj||'')+' '+(r.l.note||'')).includes(q))return false;
+    return true;
+  });
+  LM.rows=all;
+  const typed=all.filter(r=>r.l.type).length, bad=all.filter(r=>lmStatus(r)[1]==='bad').length;
+  lmEl('lm-sum').textContent=`${all.length} vazeb · ${typed} typovaných · ${all.length-typed} neutrálních · ${bad} porušených${rows.length!==all.length?' · zobrazeno '+rows.length:''}`;
+  const cand=pmByNum(pmAll());
+  const opts=sel=>cand.map(p=>`<option value="${p.id}" ${p.id===sel?'selected':''}>${esc(lmLab(p))}</option>`).join('');
+  lmEl('lm-body').innerHTML=`<div class="lm-row h"><span>Předchůdce (z)</span><span>Následník (na)</span><span>Typ</span><span>Prodleva</span><span title="Obousměrná">↔</span><span>Co předává</span><span>Poznámka</span><span>Stav</span><span></span></div>`
+    +(rows.length?rows.map(r=>{
+      const i=all.indexOf(r), st=lmStatus(r);
+      return `<div class="lm-row${LM.sel===lmKey(r)?' sel':''}" data-i="${i}" data-k="${esc(lmKey(r))}" onclick="lmPick(event,${i})" title="Kliknutím vazbu zvýrazníte v konceptu">
+        <select${dis} onchange="lmFrom(${i},this.value)">${opts(r.l.from)}</select>
+        <select${dis} onchange="lmTo(${i},this.value)">${opts(r.p.id)}</select>
+        <select${dis} onchange="lmSet(${i},'type',this.value)">${LM_TYPES.map(([v,t])=>`<option value="${v}" ${v===(r.l.type||'')?'selected':''}>${t}</option>`).join('')}</select>
+        <input type="number"${dis} value="${+r.l.lag||0}" title="Prodleva ve dnech" onchange="lmSet(${i},'lag',this.value)">
+        <input type="checkbox"${dis} ${r.l.bi?'checked':''} title="Obousměrná" onchange="lmSet(${i},'bi',this.checked)">
+        <input type="text"${dis} value="${esc(r.l.subj||'')}" placeholder="výstup předchůdce" onchange="lmSet(${i},'subj',this.value)">
+        <input type="text"${dis} value="${esc(r.l.note||'')}" placeholder="poznámka" onchange="lmSet(${i},'note',this.value)">
+        <span class="st ${st[1]}" id="lm-st-${i}" title="${esc(st[2])}">${st[0]}</span>
+        ${ed?`<button class="x" title="Smazat vazbu" onclick="lmDel(${i})">✕</button>`:'<span></span>'}</div>`}).join('')
+      :`<div style="padding:22px;text-align:center;color:var(--text3);font-size:13px">${all.length?'Filtru nic neodpovídá.':'Tato varianta zatím nemá žádné vazby.'}</div>`);
+  lmEl('lm-add').innerHTML=ed?`<div class="lm-add"><b style="font-size:12px">＋ Nová vazba</b>
+      <select id="lm-nf"><option value="">předchůdce…</option>${opts('')}</select><span>→</span>
+      <select id="lm-nt"><option value="">následník…</option>${opts('')}</select>
+      <select id="lm-ntype">${LM_TYPES.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>
+      <input id="lm-nlag" type="number" value="0" style="width:70px" title="Prodleva ve dnech">
+      <button class="btn primary sm" onclick="lmAdd()">Přidat vazbu</button></div>`
+    :'<div class="pm-hint" style="margin-top:8px">Pro úpravy vazeb zapněte v hlavním okně „✎ Úpravy“ — teď je okno jen ke čtení.</div>';
+}
+/* změna se promítne do konceptu; při psaní do pole se seznam nepřekresluje, aby kurzor zůstal na místě */
+function lmChanged(ps){ps.forEach(p=>{if(p.scope==='map')p.mapEdited=true;pmQueue(p)});PM.panelLock=false;renderPMap()}
+function lmSet(i,k,v){
+  const r=LM.rows[i]; if(!r)return;
+  histPush();
+  if(k==='lag')r.l.lag=+v||0; else if(k==='bi'){if(v)r.l.bi=true;else delete r.l.bi} else if(k==='type')r.l.type=v||''; else r.l[k]=String(v).trim();
+  lmChanged([r.p]);
+  if(k==='type')lmRender(); else {const e=lmEl('lm-st-'+i);if(e){const st=lmStatus(r);e.className='st '+st[1];e.textContent=st[0];e.title=st[2]}}
+}
+function lmFrom(i,v){
+  const r=LM.rows[i]; if(!r)return;
+  const bad=pmLinkBad(r.p,v,r.i); if(bad){toast(bad);lmRender();return}
+  histPush(); r.l.from=v; if(LM.sel===lmKey({l:{from:r.a.id},p:r.p}))LM.sel=v+'>'+r.p.id; lmChanged([r.p]); lmRender();
+}
+function lmTo(i,v){
+  const r=LM.rows[i]; if(!r||v===r.p.id)return;
+  const t=pmById(v); const bad=t?pmLinkBad(t,r.l.from,-1):'Proces nenalezen'; if(bad){toast(bad);lmRender();return}
+  histPush(); r.p.links.splice(r.i,1); t.links=Array.isArray(t.links)?t.links:[]; t.links.push(r.l);
+  LM.sel=''; if(PM.link===lmKey(r))PM.link=null; lmChanged([r.p,t]); lmRender();
+}
+function lmDel(i){
+  const r=LM.rows[i]; if(!r)return;
+  histPush(); r.p.links.splice(r.i,1); if(PM.link===lmKey(r))PM.link=null; if(LM.sel===lmKey(r))LM.sel='';
+  lmChanged([r.p]); lmRender(); toast('Vazba smazána — jde vrátit tlačítkem Zpět v hlavním okně');
+}
+function lmAdd(){
+  const f=lmEl('lm-nf').value, t=lmEl('lm-nt').value;
+  if(!f||!t){toast('Vyberte předchůdce i následníka');return}
+  const tp=pmById(t), bad=pmLinkBad(tp,f,-1); if(bad){toast(bad);return}
+  histPush(); tp.links=Array.isArray(tp.links)?tp.links:[];
+  tp.links.push({from:f,type:lmEl('lm-ntype').value,lag:+lmEl('lm-nlag').value||0,subj:'',note:''});
+  LM.sel=f+'>'+t; lmChanged([tp]); lmRender(); toast('Vazba přidána');
+}
+/* klik na řádek = vazba je vybraná v konceptu (zvýrazní se a plátno se na ni posune) */
+function lmPick(ev,i){
+  if(ev&&ev.target&&/^(INPUT|SELECT|BUTTON|OPTION)$/.test(ev.target.tagName))return;
+  const r=LM.rows[i]; if(!r)return;
+  LM.sel=lmKey(r); PM.link=LM.sel; PM.sel=[]; PM.panelLock=false;
+  renderPMap(); lmReveal(r); lmMark();
+}
+function lmReveal(r){
+  try{
+    const host=$('#pm-canvas'); if(!host||pmTreeOn()||PM.gallery)return;
+    const list=pmVisible(), b=pmBounds(list), ga=pmGeom(r.a,b), gb=pmGeom(r.p,b);
+    const x0=Math.min(ga.x,gb.x), y0=Math.min(ga.y,gb.y), x1=Math.max(ga.x+ga.w,gb.x+gb.w), y1=Math.max(ga.y+ga.h,gb.y+gb.h);
+    const head=pmVert()&&PM._vl?PM._vl.head:pmHeadH(), pad=40;
+    if(y0-pad<host.scrollTop+head||y1+pad>host.scrollTop+host.clientHeight)host.scrollTop=Math.max(0,y0-head-pad);
+    if(x0-pad<host.scrollLeft||x1+pad>host.scrollLeft+host.clientWidth)host.scrollLeft=Math.max(0,x0-pad);
+  }catch(e){}
+}
+/* zvýraznění řádku podle vazby vybrané v konceptu (kliknutím na plátně i z tohoto okna) */
+function lmMark(){
+  if(!LM.open||!LM.doc)return;
+  if(PM.link)LM.sel=PM.link; else if(!PM.link&&LM.sel&&PM.sel.length)LM.sel='';
+  const body=lmEl('lm-body'); if(!body)return;
+  let first=null;
+  body.querySelectorAll('.lm-row[data-k]').forEach(e=>{const on=e.dataset.k===LM.sel;e.classList.toggle('sel',on);if(on&&!first)first=e});
+  if(first&&first.scrollIntoView)first.scrollIntoView({block:'nearest'});
 }
 
 /* ================= REGISTR RIZIK A ROZHODNUTÍ ================= */
@@ -4659,7 +4861,7 @@ function renderPMap(){
     const nb=$('#nav-pm'); if(nb)nb.textContent=processes.length;   // v rozcestníku počítáme všechno
     return;
   }
-  msSyncAll(); pmFocusValid(); pmDeriveDates(); pmSyncControls(); pmFocusBar(); pmPendBar(); PM._ds=pmDatesSet();
+  msSyncAll(); pmFocusValid(); pmDeriveDates(); pmSyncControls(); if(LM.open)lmMark(); pmFocusBar(); pmPendBar(); PM._ds=pmDatesSet();
   setTimeout(pmAutoStatus,0);
   host.classList.toggle('pm-placing',!!PM.placing);
   const list=pmVisible(), b=pmBounds(list), px=pmPx(), head=pmHeadH();
@@ -7385,13 +7587,14 @@ function pmInferLinks(list){
 
   list.forEach(a=>list.forEach(b=>{
     if(a.id===b.id||has(a.id,b.id)||has(b.id,a.id)||linked(a.id,b.id))return;
+    if(pmIsAncestor(a.id,b)||pmIsAncestor(b.id,a))return;      // rodič a potomek nejsou časově vázáni (termíny rodiče se odvozují z potomků)
     const d=(x,y)=>Math.abs(pmDays(x,y));
     if(pmD(b.start)>=pmD(a.start)&&d(a.end,b.start)<=tol){
-      out.push({from:a.id,to:b.id,type:'FS',lag:Math.max(0,pmDays(a.end,b.start)),why:'konec A ≈ začátek B',on:true});
+      out.push({from:a.id,to:b.id,type:'FS',lag:Math.max(0,pmDays(a.end,b.start)),why:'návrh: konec A se kryje se začátkem B',on:false,guess:true});
     } else if(a.id<b.id&&d(a.start,b.start)<=Math.min(tol,3)){
-      out.push({from:a.id,to:b.id,type:'SS',lag:pmDays(a.start,b.start),why:'společný začátek',on:true});
+      out.push({from:a.id,to:b.id,type:'SS',lag:pmDays(a.start,b.start),why:'návrh: oba začínají společně',on:false,guess:true});
     } else if(a.id<b.id&&d(a.end,b.end)<=Math.min(tol,3)){
-      out.push({from:a.id,to:b.id,type:'FF',lag:pmDays(a.end,b.end),why:'společný konec',on:true});
+      out.push({from:a.id,to:b.id,type:'FF',lag:pmDays(a.end,b.end),why:'návrh: oba končí společně',on:false,guess:true});
     }
   }));
   return out;
@@ -7411,6 +7614,9 @@ function pmOpenWizard(){
   pmWizRender();
 }
 function pmCloseWizard(){$('#pm-wizard').classList.remove('open');PW=null}
+function pmWizAllGuess(on){
+  if(!PW)return; pmWizCommit(); PW.links.forEach(l=>{if(l.guess)l.on=on}); pmWizRender();
+}
 function pmWizStep(d){
   if(!PW)return;
   if(d>0&&!pmWizCommit())return;
@@ -7487,15 +7693,18 @@ function pmWizRender(){
 
   else if(PW.step===3){
     if(!PW.links.length)PW.links=pmInferLinks(PW.src);
-    body.innerHTML=`<div class="pm-note">Vazby odvozené z toho, jak procesy v konceptu leží. Zkontrolujte typ a prodlevu, nepotřebné odškrtněte. Tolerance shody je jedna zobrazená jednotka osy.</div>
-    ${PW.links.length?`<table class="pm-tab"><thead><tr><th style="width:44px"></th><th>Vazba</th><th style="width:110px">Typ</th><th style="width:110px">Prodleva (d)</th><th style="width:180px">Odvozeno z</th></tr></thead><tbody>
-    ${PW.links.map((l,i)=>`<tr>
-      <td><input type="checkbox" id="pw-l-${i}" ${l.on?'checked':''} style="width:auto"></td>
-      <td><b>${l.from}</b> → <b>${l.to}</b><div style="color:var(--text3);font-size:11px">${escXml((pmById(l.from)||{}).name||'')} → ${escXml((pmById(l.to)||{}).name||'')}</div></td>
+    const ex=PW.links.map((l,i)=>[l,i]).filter(([l])=>!l.guess), gs=PW.links.map((l,i)=>[l,i]).filter(([l])=>l.guess);
+    const row=([l,i])=>{const A=pmById(l.from),B=pmById(l.to);
+      return `<tr><td><input type="checkbox" id="pw-l-${i}" ${l.on?'checked':''} style="width:auto"></td>
+      <td><b>${escXml(pmNumLabel(A)||l.from)}</b> ${escXml(pmNameOf(A))} <span style="color:var(--text3)">→</span> <b>${escXml(pmNumLabel(B)||l.to)}</b> ${escXml(pmNameOf(B))}</td>
       <td><select id="pw-lt-${i}">${['FS','SS','FF'].map(t=>`<option ${t===l.type?'selected':''}>${t}</option>`).join('')}</select></td>
       <td><input id="pw-lg-${i}" type="number" value="${l.lag||0}"></td>
-      <td style="color:var(--text3);font-size:11.5px">${l.why}</td></tr>`).join('')}
-    </tbody></table>`:'<div class="pm-empty">Z geometrie nevyplynula žádná vazba. Procesy se do mapy přenesou bez závislostí.</div>'}`;
+      <td style="color:var(--text3);font-size:11.5px">${l.why}</td></tr>`};
+    const head='<thead><tr><th style="width:44px"></th><th>Vazba</th><th style="width:110px">Typ</th><th style="width:110px">Prodleva (d)</th><th style="width:230px">Původ</th></tr></thead>';
+    body.innerHTML=`<div class="pm-note"><b>Typy vazeb:</b> <b>FS</b> — následník začne až po konci předchůdce · <b>SS</b> — následník začne až po začátku předchůdce · <b>FF</b> — následník skončí až po konci předchůdce · <b>prodleva</b> — kladná = čekání ve dnech, záporná = povolený překryv. Po zpevnění je najdete a upravíte v okně <b>🔗 Vazby</b> nad mapou.</div>
+    ${ex.length?`<h4 style="margin:12px 0 4px;font-size:13px">Vazby, které už v konceptu jsou (${ex.length})</h4><table class="pm-tab">${head}<tbody>${ex.map(row).join('')}</tbody></table>`:'<div class="pm-note">V konceptu zatím nejsou žádné nakreslené vazby.</div>'}
+    ${gs.length?`<h4 style="margin:16px 0 4px;font-size:13px;display:flex;gap:10px;align-items:center">Návrhy z polohy procesů (${gs.length}) <span style="font-weight:400;font-size:11.5px;color:var(--text3)">aplikace je jen navrhuje podle toho, že se termíny kryjí — ve výchozím stavu jsou odškrtnuté</span>
+      <button type="button" class="btn ghost sm" onclick="pmWizAllGuess(true)">Zaškrtnout vše</button><button type="button" class="btn ghost sm" onclick="pmWizAllGuess(false)">Odškrtnout vše</button></h4><table class="pm-tab">${head}<tbody>${gs.map(row).join('')}</tbody></table>`:''}`;
   }
 
   else if(PW.step===4){
