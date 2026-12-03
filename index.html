@@ -3374,6 +3374,17 @@ function gsHead(txt,isLeft,months,nT,hs,HB){
   return {rows:[{cells:h1,h:18},{cells:h2,h:16}],merges};
 }
 /* šrafa rizika: světlý podklad + šrafy v odstínu barvy souhrnného procesu */
+/* grafika rizika: tečky ●●○ (1–3), barevná buňka úrovně = pravděpodobnost × závažnost, legenda */
+const GS_LV3={'Nízká':1,'Střední':2,'Vysoká':3}, gsDots=v=>GS_LV3[v]?'●'.repeat(GS_LV3[v])+'○'.repeat(3-GS_LV3[v])+' '+v:'nezadána';
+const GS_LVC={3:{bg:'#D64550',fc:'#FFFFFF'},2:{bg:'#F2B134',fc:'#1b2233'},1:{bg:'#6CC08B',fc:'#1b2233'}};
+const gsLvCell=x=>{const c=GS_LVC[rkBand(x.lv)];return {v:x.lv,t:'n',s:{bd:1,bg:c.bg,fc:c.fc,b:1,sz:12,h:'center'}}};
+function gsRiskLegend(out){
+  const lg=(chip,txt)=>out.push({cells:[{v:chip[0],s:{bd:1,bg:chip[1],fc:chip[2],b:1,h:'center'}},{v:txt,s:{fc:'#5c6473',sz:9}}],h:16});
+  lg(['6–9',GS_LVC[3].bg,GS_LVC[3].fc],'Úroveň rizika (sloupec Úroveň) = pravděpodobnost × závažnost, každá 1–3: vysoká úroveň (6–9)');
+  lg(['3–4',GS_LVC[2].bg,GS_LVC[2].fc],'střední úroveň (3–4)');
+  lg(['1–2',GS_LVC[1].bg,GS_LVC[1].fc],'nízká úroveň (1–2)');
+  out.push({cells:[{v:'',s:{}},{v:'Pravděpodobnost a závažnost v popisu rizika: ●●● vysoká · ●●○ střední · ●○○ nízká',s:{fc:'#5c6473',sz:9}}],h:16});
+}
 const gsHatch=col=>({bg:gsMix(col,.84),pat:'lightUp',pfg:gsMix(col,.3)});
 /* list „Gantt pro vedení“: jen souhrnné procesy, jejich milníky (jedno datum) a pod milníkem rizika; bez detailních procesů */
 function gsLeadSheet(M,RK,hs,HB){
@@ -3405,15 +3416,12 @@ function gsLeadSheet(M,RK,hs,HB){
   /* dopad rizika na jiný milník než ten, pod kterým riziko leží */
   const msById=id=>id?milestones.find(q=>q.id===id):null;
   const impOf=(x,own)=>{const m=msById(x.r.impms); return m&&!(own&&own.id===m.id)?m:null};
-  /* grafika: tečky ●●○ (1–3) a barevná buňka úrovně = pravděpodobnost × závažnost */
-  const LV3={'Nízká':1,'Střední':2,'Vysoká':3}, dots=v=>LV3[v]?'●'.repeat(LV3[v])+'○'.repeat(3-LV3[v])+' '+v:'nezadána';
-  const LVC={3:{bg:'#D64550',fc:'#FFFFFF'},2:{bg:'#F2B134',fc:'#1b2233'},1:{bg:'#6CC08B',fc:'#1b2233'}};
   const riskRow=(x,own,pre)=>{
     const col=x.row?x.row.col:'#9aa1b5', ht=gsHatch(col), re=x.re, st={bg:gsMix(col,.9),fc:'#1b2233'}, im=impOf(x,own);
     const nm='⚠ '+(pre||'')+x.r.t+(im?'\n→ dopad i na '+im.id+' · '+(im.name||'')+(x.r.impmst?': '+x.r.impmst:''):'')
-      +'\nPravděpodobnost '+dots(x.r.prob)+'   ·   Závažnost '+dots(x.r.sev);
+      +'\nPravděpodobnost '+gsDots(x.r.prob)+'   ·   Závažnost '+gsDots(x.r.sev);
     const L=left(x.r.id,nm,re?re.s:'',re?re.e:'',re?pmDurShort({start:re.s,end:re.e}):'čas nezadán',st); L[1].s=Object.assign({},L[1].s,{ind:2});
-    const lc=LVC[rkBand(x.lv)]; L[5]={v:x.lv,t:'n',s:{bd:1,bg:lc.bg,fc:lc.fc,b:1,sz:12,h:'center'}};
+    L[5]=gsLvCell(x);
     const tl=emptyTl();
     if(re){const r0=pmD(re.s),r1=pmD(re.e)+PMDAY; months.forEach((mo,k)=>{if(r0<mo.b&&r1>mo.a)tl[k]={v:'',s:Object.assign({bd:1,h:'center'},ht)}})}
     out.push({cells:L.concat(tl),h:Math.max(20,13*lines(nm,widths[1]-4)+6)});
@@ -3442,13 +3450,7 @@ function gsLeadSheet(M,RK,hs,HB){
   if(M.other.length){sep('Milníky bez souhrnného procesu');M.other.slice().sort(byDate).forEach(m=>{msRow(m,'#9aa1b5');impRows(m)})}
   const free=RK.filter(x=>!x.row); if(free.length){sep('Rizika bez navázání na milník');free.forEach(x=>riskRow(x,null,''))}
   out.push({cells:[{v:'',s:{}},{v:'Pruh = souhrnný proces (od začátku nejdřívějšího po konec nejpozdějšího ze zahrnutých procesů). Nad pruhem je vždy jeho milník: ◆ = milník (jedno datum – datum dokončení), jeho číslo a název jsou v časové ose. ↳ ⚠ = dopad rizika z jiného procesu na tento milník. Detailní procesy jsou na listu „Gantt detailní“.',s:{fc:'#5c6473',sz:9}}],h:18});
-  if(RK.length){
-    const lg=(chip,txt)=>out.push({cells:[{v:chip[0],s:{bd:1,bg:chip[1],fc:chip[2],b:1,h:'center'}},{v:txt,s:{fc:'#5c6473',sz:9}}],h:16});
-    lg(['6–9',LVC[3].bg,LVC[3].fc],'Úroveň rizika (sloupec Úroveň) = pravděpodobnost × závažnost, každá 1–3: vysoká úroveň (6–9)');
-    lg(['3–4',LVC[2].bg,LVC[2].fc],'střední úroveň (3–4)');
-    lg(['1–2',LVC[1].bg,LVC[1].fc],'nízká úroveň (1–2)');
-    out.push({cells:[{v:'',s:{}},{v:'Pravděpodobnost a závažnost v popisu rizika: ●●● vysoká · ●●○ střední · ●○○ nízká',s:{fc:'#5c6473',sz:9}}],h:16});
-  }
+  if(RK.length)gsRiskLegend(out);
   if(RK.length)out.push({cells:[{v:'',s:Object.assign({bd:1},gsHatch('#9aa1b5'))},{v:'Šrafované pole = čas na řešení rizika, pokud nastane. Je součástí procesu: leží uvnitř něj a končí společně s ním i s milníkem. Barva šraf odpovídá souhrnnému procesu.',s:{fc:'#5c6473',sz:9}}],h:18});
   return {name:'Gantt pro vedení',cols:widths.concat(months.map(()=>MW)),rows:out,merges:H.merges,freeze:{x:2,y:2}};
 }
@@ -3461,16 +3463,16 @@ function gsXlsx(){
   const all=[]; rows.forEach(r=>all.push(+new Date(r.start),+new Date(r.end))); milestones.forEach(m=>{if(msValidDate(m.date))all.push(+new Date(m.date))});
   RK.forEach(x=>{if(x.re)all.push(+new Date(x.re.s),+new Date(x.re.e))});
   const months=gsMonths(all);
-  const todayT=pmD(TODAY), nT=7, txt=['Č.','Souhrnný proces','Od','Do','Trvání','Milníky','Zahrnuté procesy'], widths=[5,38,11,11,9,44,46];
+  const todayT=pmD(TODAY), nT=8, txt=['Č.','Souhrnný proces','Od','Do','Trvání','Úroveň','Milníky','Zahrnuté procesy'], widths=[5,38,11,11,9,9,44,46];
   const lines=(t,w)=>String(t||'').split('\n').reduce((a,l)=>a+Math.max(1,Math.ceil(l.length*1.12/Math.max(4,w))),0);
   const msLine=m=>`${m.id} · ${rkDate(m.date)} · ${m.name||''}`;
-  const HD=gsHead(txt,i=>i===1||i>=5,months,nT,hs,HB), merges=HD.merges, gRows=HD.rows.slice();
+  const HD=gsHead(txt,i=>i===1||i>=6,months,nT,hs,HB), merges=HD.merges, gRows=HD.rows.slice();
   const lum=c=>{const n=parseInt(c.slice(1),16);return (0.299*(n>>16&255)+0.587*(n>>8&255)+0.114*(n&255))/255};
   const bodyRow=(num,name,start,end,msL,members,col,msList,idx)=>{
     const base={bd:1,wrap:1}, cells=[
       {v:num,s:Object.assign({},base,{h:'center',b:1})},{v:name,s:Object.assign({},base,{b:1})},
       {v:start||'',t:'d',s:Object.assign({},base,{h:'center'})},{v:end||'',t:'d',s:Object.assign({},base,{h:'center'})},
-      {v:start?pmDurShort({start,end}):'',s:Object.assign({},base,{h:'center'})},
+      {v:start?pmDurShort({start,end}):'',s:Object.assign({},base,{h:'center'})},{v:'',s:base},
       {v:msL,s:base},{v:members,s:Object.assign({},base,{sz:9,fc:'#4a566f'})}];
     const s0=start?pmD(start):null, e1=end?pmD(end)+PMDAY:null;
     months.forEach(mo=>{
@@ -3478,29 +3480,31 @@ function gsXlsx(){
       const bg=on?col:(todayT>=mo.a&&todayT<mo.b?'#FFF1E6':null);
       cells.push({v:ms.length?'◆'.repeat(ms.length):'',s:{bd:1,bg,h:'center',b:1,sz:11,fc:on?(lum(col)>.6?'#1b2233':'#FFFFFF'):'#B3261E'}});
     });
-    const ln=Math.max(lines(name,widths[1]),lines(msL,widths[5]),lines(members,widths[6]*1.15),1);
+    const ln=Math.max(lines(name,widths[1]),lines(msL,widths[6]),lines(members,widths[7]*1.15),1);
     gRows.push({cells,h:Math.max(20,13*ln+6)});
   };
   const lvl=n=>n>=6?'vysoká':(n>=3?'střední':'nízká');
   const riskRow=x=>{
     const col=x.row?x.row.col:'#9aa1b5', ht=gsHatch(col), base={bd:1,wrap:1,fc:'#1b2233',bg:gsMix(col,.9)}, ex=x.ex, re=x.re;
-    const cells=[{v:x.r.id,s:Object.assign({},base,{h:'center',b:1})},{v:'⚠ '+x.r.t,s:Object.assign({},base,{ind:1})},
+    const nm='⚠ '+x.r.t+'\nPravděpodobnost '+gsDots(x.r.prob)+'\nZávažnost '+gsDots(x.r.sev);
+    const cells=[{v:x.r.id,s:Object.assign({},base,{h:'center',b:1})},{v:nm,s:Object.assign({},base,{ind:1})},
       {v:re?re.s:'',t:'d',s:Object.assign({},base,{h:'center'})},{v:re?re.e:'',t:'d',s:Object.assign({},base,{h:'center'})},
-      {v:x.d>0?'řešení '+x.d+' d':'—',s:Object.assign({},base,{h:'center'})},
-      {v:`Úroveň ${x.lv} (${lvl(x.lv)}) · ${(RISK_ST[x.r.status||'open']||RISK_ST.open)[0]}${x.p?'':' · proces nezvolen'}${x.d>0?'':' · čas na řešení nezadán'}${x.tooLong?' · řešení je delší než proces':''}`,s:base},
+      {v:x.d>0?'řešení '+x.d+' d':'—',s:Object.assign({},base,{h:'center'})},gsLvCell(x),
+      {v:`${(RISK_ST[x.r.status||'open']||RISK_ST.open)[0]}${x.p?'':' · proces nezvolen'}${x.d>0?'':' · čas na řešení nezadán'}${x.tooLong?' · řešení je delší než proces':''}`,s:base},
       {v:(x.r.mit?'Opatření: '+x.r.mit:'')+(x.r.imp?(x.r.mit?'\n':'')+'Dopad: '+x.r.imp:'')+(x.r.impms?'\nDopad i na milník '+x.r.impms+(x.r.impmst?': '+x.r.impmst:''):''),s:Object.assign({},base,{sz:9})}];
     const r0=re?pmD(re.s):null, r1=re?pmD(re.e)+PMDAY:null;
     months.forEach(mo=>{
       const inR=re&&r0<mo.b&&r1>mo.a;
       cells.push({v:'',s:inR?Object.assign({bd:1,h:'center'},ht):{bd:1,bg:todayT>=mo.a&&todayT<mo.b?'#FFF1E6':null,h:'center'}});
     });
-    const ln=Math.max(lines('⚠ '+x.r.t,widths[1]-2),lines(cells[5].v,widths[5]),lines(cells[6].v,widths[6]*1.15),1);
+    const ln=Math.max(lines(nm,widths[1]-2),lines(cells[6].v,widths[6]),lines(cells[7].v,widths[7]*1.15),1);
     gRows.push({cells,h:Math.max(20,13*ln+6)});
   };
   rows.forEach((r,i)=>{bodyRow(i+1,r.g.name||'(bez názvu)',r.start,r.end,r.ms.map(msLine).join('\n'),r.ps.map(p=>`${pmNumLabel(p)} ${pmNameOf(p)}`.trim()).join('\n'),r.col,r.ms,i);RK.filter(x=>x.row===r).forEach(riskRow)});
   if(M.other.length)bodyRow('','Ostatní milníky','','',M.other.map(msLine).join('\n'),'','#9aa1b5',M.other,rows.length);
   if(RK.some(x=>!x.row)){bodyRow('','Ostatní rizika','','','', '','#9aa1b5',[],rows.length);RK.filter(x=>!x.row).forEach(riskRow)}
   gRows.push({cells:[{v:'',s:{}},{v:'◆ = milník (číslo, datum a název jsou ve sloupci „Milníky“). Souhrnný proces trvá od začátku nejdřívějšího po konec nejpozdějšího ze zahrnutých procesů.',s:{fc:'#5c6473',sz:9}}],h:18});
+  if(RK.length)gsRiskLegend(gRows);
   if(RK.length)gRows.push({cells:[{v:'',s:{}},{v:'⚠ Riziko: šrafované pole = čas na řešení, pokud riziko nastane (barva podle souhrnného procesu, světlejší). Je součástí procesu — leží uvnitř něj a končí společně s ním (s koncem procesu a milníku).',s:{fc:'#5c6473',sz:9}}],h:18});
   const sh1={name:'Gantt detailní',cols:widths.concat(months.map(()=>3.8)),rows:gRows,merges,freeze:{x:2,y:2}};
   /* list Milníky */
