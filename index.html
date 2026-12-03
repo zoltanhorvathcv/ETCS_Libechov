@@ -1282,6 +1282,7 @@ body.pm-ribdrag{cursor:row-resize;user-select:none}
   <section class="view active" id="view-overview">
     <div class="exec">
       <button class="edit-dot" title="Upravit parametry projektu" style="top:14px;right:14px;width:auto;height:28px;padding:0 12px;gap:6px" onclick="openEditor('project','PRJ')">✎ Upravit projekt</button>
+      <button class="edit-dot" id="ov-sample" title="Vymaže ukázkové údaje projektu z původního demo projektu (stav POZOR, klíčové riziko, 46 %, datum aktualizace, fázi a popis). Před smazáním se zeptám." style="top:14px;right:150px;width:auto;height:28px;padding:0 12px;gap:6px;color:var(--blocked)" onclick="ovDeleteSample()">🗑 Vymazat vzorové údaje</button>
       <div class="exec-top">
         <div class="exec-id">
           <div class="code" id="exec-code">PRJ-2026-014 · ANALYTICKÝ PROJEKT</div>
@@ -1294,8 +1295,8 @@ body.pm-ribdrag{cursor:row-resize;user-select:none}
           </div>
         </div>
         <div class="health">
-          <div class="health-badge"><span class="pulse"></span><span id="exec-health">STAV: POZOR</span></div>
-          <div style="font-size:11px;color:var(--text3)">Klíčové riziko: <b style="color:var(--text2)" id="exec-risk">právní základ sdílení dat nevyřešen</b></div>
+          <div class="health-badge"><span class="pulse"></span><span id="exec-health"></span></div>
+          <div style="font-size:11px;color:var(--text3)" id="exec-risk-line">Klíčové riziko: <b style="color:var(--text2)" id="exec-risk"></b></div>
         </div>
       </div>
       <div class="kpis">
@@ -1304,27 +1305,27 @@ body.pm-ribdrag{cursor:row-resize;user-select:none}
           <div class="progress-ring" style="margin-top:8px"><div class="bar"><i id="kpi-bar" style="width:0%"></i></div></div>
         </div>
         <div class="kpi"><div class="k-label">Další milník</div>
-          <div class="k-value" id="kpi-next" style="font-size:15px;line-height:1.3">M4 · Validace dat a stakeholderů</div>
-          <div class="k-sub" id="kpi-next-sub">Termín 24. 7. 2026</div>
+          <div class="k-value" id="kpi-next" style="font-size:15px;line-height:1.3">—</div>
+          <div class="k-sub" id="kpi-next-sub"></div>
         </div>
         <div class="kpi"><div class="k-label">Zbývá dní</div>
-          <div class="k-value" id="kpi-days">18<span class="unit"> dní</span></div>
-          <div class="k-sub" id="kpi-days-sub">do gate review M4</div>
+          <div class="k-value" id="kpi-days">—</div>
+          <div class="k-sub" id="kpi-days-sub"></div>
         </div>
         <div class="kpi"><div class="k-label">Otevřené otázky</div>
           <div class="k-value" id="kpi-q" style="color:var(--risk)">3</div>
-          <div class="k-sub">blokují M4 · <span style="color:var(--ok)">2 vyřešeny</span></div>
+          <div class="k-sub" id="kpi-q-sub"></div>
         </div>
         <div class="kpi"><div class="k-label">Úkoly po termínu</div>
-          <div class="k-value" style="color:var(--blocked)">1</div>
-          <div class="k-sub">z 5 otevřených akcí</div>
+          <div class="k-value" id="kpi-to" style="color:var(--blocked)">0</div>
+          <div class="k-sub" id="kpi-to-sub"></div>
         </div>
       </div>
-      <div class="ai-summary">
+      <div class="ai-summary" id="exec-ai" style="display:none">
         <div class="ai-ico">✦</div>
         <div>
-          <div class="who">AI projektový analytik · vygenerováno 3. 7. 2026 z přepisu revize rizik</div>
-          <p id="exec-summary">Projekt je ve fázi <b>analytické validace</b>. Dalším milníkem je <b>M4 Validace dat a stakeholderů</b> (24. 7.). Nevyřešené zůstávají <b>tři otevřené otázky</b> — spolehlivost datových zdrojů, právní základ sdílení provozních dat a vlastnictví rozhraní ŘSD. Právní otázka je nyní <b>kritickou cestou</b>: bez písemného výkladu právního týmu nelze přijmout rozhodnutí D-07 a M4 nelze uzavřít. Doporučené priority tohoto týdne: dokončit matici spolehlivosti datových zdrojů a eskalovat žádost o právní stanovisko.</p>
+          <div class="who" id="exec-ai-who">AI projektový analytik</div>
+          <p id="exec-summary"></p>
         </div>
       </div>
     </div>
@@ -1336,7 +1337,7 @@ body.pm-ribdrag{cursor:row-resize;user-select:none}
     <!-- Timeline -->
     <div class="card timeline-card">
       <div class="tl-head">
-        <h2>Roadmapa · únor — prosinec 2026</h2>
+        <h2 id="tl-title">Roadmapa</h2>
         <div class="legend">
           <span><i style="background:var(--ok)"></i>Dokončeno</span>
           <span><i style="background:var(--track)"></i>Probíhá podle plánu</span>
@@ -1379,7 +1380,7 @@ body.pm-ribdrag{cursor:row-resize;user-select:none}
       </select>
     </div>
     <div class="edit-hint">✎ Editační režim je zapnutý — u karet klikněte na tužku pro úpravu, nebo přidejte novou položku pomocí ＋ v hlavičce sloupce.</div>
-    <div class="add-row"><button class="add-btn" onclick="openEditor('milestone')">＋ Nový milník</button><button class="btn ghost sm ed-only" id="tk-sample" style="color:var(--blocked)" title="Smaže vzorové úkoly T-01 až T-05, které aplikace obsahovala od začátku. Před smazáním se zeptám." onclick="regDeleteSample('task')">🗑 Smazat vzorové úkoly</button><span id="ms-actions" style="display:contents"></span></div>
+    <div class="add-row"><button class="add-btn" onclick="openEditor('milestone')">＋ Nový milník</button><button class="btn ghost sm ed-only" id="ev-sample" style="color:var(--blocked)" title="Smaže vzorové důkazy, které aplikace obsahovala od začátku. Před smazáním se zeptám." onclick="regDeleteSample('evidence')">🗑 Smazat vzorové důkazy</button><button class="btn ghost sm ed-only" id="tk-sample" style="color:var(--blocked)" title="Smaže vzorové úkoly T-01 až T-05, které aplikace obsahovala od začátku. Před smazáním se zeptám." onclick="regDeleteSample('task')">🗑 Smazat vzorové úkoly</button><span id="ms-actions" style="display:contents"></span></div>
     <div class="board-filters" id="ms-filters"></div>
     <div class="board" id="board"></div>
   </section>
@@ -2215,10 +2216,10 @@ let project={
   phase:'Analytická validace',
   owner:'ZH',
   sponsor:'Ministerstvo dopravy / SŽ',
-  progress:46,
-  health:'POZOR',
-  risk:'právní základ sdílení dat nevyřešen',
-  updated:'3. 7. 2026',
+  progress:0,
+  health:'',
+  risk:'',
+  updated:'',
   start:'2026-02-01',
   end:'2026-12-31'
 };
@@ -2325,15 +2326,7 @@ let meetings=[
  {t:'Závěrečná doporučovací rada',date:'2026-11-06',day:'06',mon:'LIS',parts:['ZH','JS'],purpose:'Rozhodovací brána (plán)',ms:'M6',
   sum:'Plánováno. Řídicí výbor rozhodne o preferované variantě nasazení na základě bodování z M5.',dec:0,q:0,tasks:0,transcript:false,planned:true}
 ];
-let changes=[
- {kind:'Rozhodnutí',color:'var(--accent)',text:'<b>D-06</b> — právní výklad a zpoždění rozhovorů formálně vedeny jako rizika brány M4',when:'2. 7. · Revize rizik',neu:true},
- {kind:'Otázka uzavřena',color:'var(--ok)',text:'<b>Q-05</b> vyřešena — rizika přechodu M4→M5 potvrzena a zdokumentována',when:'2. 7. · Revize rizik',neu:true},
- {kind:'Nové riziko',color:'var(--blocked)',text:'<b>R-01</b> Právní výklad může zdržet návrh rozhraní — závažnost Vysoká',when:'2. 7. · Revize rizik',neu:true},
- {kind:'Otázka uzavřena',color:'var(--ok)',text:'<b>Q-02</b> vyřešena — stanovena minimální důkazní laťka (dvě validace + pilotní reference)',when:'24. 6. · Validační schůzka',neu:true},
- {kind:'Rozhodnutí',color:'var(--accent)',text:'<b>D-05</b> — schválena minimální důkazní laťka pro provozní doporučení',when:'24. 6. · Validační schůzka',neu:true},
- {kind:'Změna termínu',color:'var(--risk)',text:'<b>T-04</b> souhrn rozhovorů posunut z 1. 7. na 8. 7. (2 rozhovory přesunuty)',when:'1. 7.',neu:true},
- {kind:'Postup',color:'var(--accent2)',text:'<b>M4</b> postup 53 % → 62 % — matice spolehlivosti 11/14 hotova',when:'3. 7. · týdenní update',neu:true}
-];
+let changes=[];    // historie změn se plní až vlastní prací; žádná vzorová data
 
 /* ================= HELPERS ================= */
 const $=s=>document.querySelector(s);
@@ -2498,10 +2491,21 @@ const chainDefs=[['Milník','var(--accent)'],['Otevřené otázky','var(--risk)'
 $('#chain').innerHTML=chainDefs.map(([n,c],i)=>`<div class="chain-node"><span class="ci" style="background:${c};box-shadow:0 0 8px ${c}"></span>${n}</div>${i<chainDefs.length-1?'<div class="chain-arrow"></div>':''}`).join('');
 
 /* ================= TIMELINE (app) ================= */
+/* fáze na roadmapě se berou z milníků (pole Fáze, která se při navázání na proces plní názvem streamu) */
+function msPhaseBands(){
+  const out=[];
+  milestones.slice().sort((a,b)=>(a.pos||0)-(b.pos||0)).forEach(m=>{
+    const nm=String(m.phase||'').trim(); if(!nm)return;
+    const g=out[out.length-1];
+    if(g&&g.name===nm){g.to=Math.max(g.to,m.pos);g.ms.push(m)} else out.push({name:nm,from:m.pos,to:m.pos,ms:[m]});
+  });
+  return out.map(g=>({name:g.name,from:Math.max(0,g.from-3),to:Math.min(100,Math.max(g.to+3,g.from+8)),
+    cls:g.ms.every(m=>m.status==='done')?'done':(g.ms.some(m=>m.status!=='idle')?'current':'future')}));
+}
 function renderTimeline(){
   const tl=$('#tl');
   let h=`<div class="tl-track"></div><div class="tl-progress" id="tlp"></div>`;
-  phases.forEach(p=>{h+=`<div class="phase-band ${p.cls}" style="left:${p.from}%;width:${p.to-p.from}%">${p.name}</div>`});
+  msPhaseBands().forEach(p=>{h+=`<div class="phase-band ${p.cls}" style="left:${p.from}%;width:${p.to-p.from}%">${esc(p.name)}</div>`});
   h+=`<svg class="dep" width="100%" height="100%">`;
   milestones.filter(m=>m.dep).forEach(m=>{
     const from=milestones.find(x=>x.id===m.dep);
@@ -3148,9 +3152,10 @@ const REG_SAMPLE_CFG={
   decision:{arr:()=>decisions,btn:'dk-sample',adj:'vzorová',noun:'rozhodnutí',ids:['D-01','D-02','D-03','D-04','D-05','D-06','D-07'],label:x=>x.id+' · '+x.t},
   question:{arr:()=>questions,btn:'qk-sample',adj:'vzorové',noun:'otázky',ids:['Q-01','Q-02','Q-03','Q-04','Q-05'],label:x=>x.id+' · '+x.q},
   task:{arr:()=>tasks,btn:'tk-sample',adj:'vzorové',noun:'úkoly',ids:['T-01','T-02','T-03','T-04','T-05'],label:x=>x.id+' · '+x.t},
+  evidence:{arr:()=>evidence,btn:'ev-sample',adj:'vzorové',noun:'důkazy',titles:['Matice spolehlivosti dat','Právní stanovisko — sdílení dat','Souhrn rozhovorů se stakeholdery','Logy dostupnosti feedu SŽ','Evaluace pilotů C-Roads CZ','Zápis z revize rizik'],key:'name',label:x=>x.name},
   meeting:{arr:()=>meetings,btn:'mt-sample',adj:'vzorové',noun:'schůzky',titles:['Zahajovací workshop','Revize technické architektury','Validační schůzka se stakeholdery','Revize rizik','Závěrečná doporučovací rada'],label:x=>x.t+' · '+(x.date||'')}
 };
-const regSampleLeft=k=>{const c=REG_SAMPLE_CFG[k];return c.arr().filter(x=>c.ids?c.ids.includes(x.id):c.titles.includes(x.t))};
+const regSampleLeft=k=>{const c=REG_SAMPLE_CFG[k];return c.arr().filter(x=>c.ids?c.ids.includes(x.id):c.titles.includes(x[c.key||'t']))};
 function regSampleBtns(){
   Object.keys(REG_SAMPLE_CFG).forEach(k=>{
     const c=REG_SAMPLE_CFG[k], b=document.getElementById(c.btn); if(!b)return; const n=regSampleLeft(k).length;
@@ -3166,6 +3171,22 @@ function regDeleteSample(k){
       list.forEach(x=>{const i=arr.indexOf(x); if(i>-1){arr.splice(i,1);persistDelete(k,x)}});
       renderAll(); toast(`Smazáno ${list.length}: ${c.adj} ${c.noun}`);
     });
+}
+/* ukázkové údaje projektu z původního demo projektu — maže se jen to, co se přesně rovná ukázce */
+const OV_SAMPLE={progress:46,health:'POZOR',risk:'právní základ sdílení dat nevyřešen',updated:'3. 7. 2026',phase:'Analytická validace',
+  subtitle:'Technická, organizační, právní a provozní proveditelnost C-ITS služeb na železničních přejezdech — řízená přes milníky, otázky, důkazy a rozhodnutí.'};
+const ovSampleLeft=()=>Object.keys(OV_SAMPLE).filter(k=>project[k]===OV_SAMPLE[k]);
+const OV_LBL={progress:'celkový postup 46 %',health:'stav „POZOR“',risk:'klíčové riziko',updated:'datum poslední aktualizace',phase:'fáze „Analytická validace“',subtitle:'popis projektu'};
+function ovSampleBtn(){
+  const b=document.getElementById('ov-sample'); if(!b)return;
+  if(ovSampleLeft().length)b.style.removeProperty('display'); else b.style.setProperty('display','none','important');
+}
+function ovDeleteSample(){
+  const L=ovSampleLeft(); if(!L.length)return;
+  pmAsk('Vymazat vzorové údaje v Přehledu?',`Z údajů projektu se odstraní tyto ukázkové hodnoty:<ul style="margin:6px 0 0 18px">${L.map(k=>`<li>${OV_LBL[k]}</li>`).join('')}</ul><br>Ostatní údaje (název, vlastník, sponzor, termíny) zůstanou. Doplnit je můžete v „✎ Upravit projekt“.`,'Vymazat',()=>{
+    L.forEach(k=>{project[k]=(k==='progress')?0:''});
+    persistMeta(); renderAll(); toast('Vzorové údaje vymazány');
+  });
 }
 /* export seznamu do Excelu — bez knihoven, tytéž dva pomocníky jako u Ganttu (pmZip) */
 function xlsxTable(file,sheet,cols,rows){
@@ -3224,7 +3245,7 @@ function dkXlsx(){
 }
 
 /* ================= FEEDS ================= */
-function feedHTML(list){return list.map(c=>`
+function feedHTML(list){return !list.length?'<div style="padding:14px 2px;color:var(--text3);font-size:12.5px">Zatím žádné změny.</div>':list.map(c=>`
   <div class="f-item ${c.neu?'new':''}"><div class="f-kind" style="color:${c.color}">${c.kind}</div>
   <div class="f-text">${c.text}</div><div class="f-when">${c.when}</div></div>`).join('')}
 function renderFeeds(){
@@ -3308,6 +3329,7 @@ function applyExtraction(){
   changes.unshift({kind:'AI aktualizace',color:'var(--accent2)',text:`<b>${n} položek</b> z přepisu revize rizik zapsáno — aktualizován log rozhodnutí, seznam úkolů a registr rizik`,when:'6. 7. · AI analytik',neu:true});
   renderFeeds();
   setTimeout(()=>{setStep(6);toast(`${n} položek zapsáno · vygenerován návrh updatu pro tým`);
+    $('#exec-summary').dataset.live='1'; $('#exec-ai').style.display=''; $('#exec-ai-who').textContent='AI projektový analytik · ukázkové zpracování přepisu';
     $('#exec-summary').innerHTML='Projekt zůstává ve fázi <b>analytické validace</b>. Po poslední extrakci je <b>právní stanovisko (Q-03) jedinou položkou na kritické cestě</b> k M4 (24. 7.). Eskalace na sponzora je připravena k 10. 7. Validace spolehlivosti dat běží podle plánu (11/14 zdrojů; feed SŽ ověřen s dostupností 99,2 %). Souhrn rozhovorů má nový termín 8. 7.';
   },900);
 }
@@ -3342,7 +3364,18 @@ function applyProjectMeta(){
   set('exec-code',project.code); set('exec-name',project.name);
   set('exec-phase',project.phase); set('exec-owner',people[project.owner]||project.owner);
   set('exec-sponsor',project.sponsor); set('exec-updated',project.updated);
-  set('exec-health','STAV: '+project.health); set('exec-risk',project.risk);
+  set('exec-health',project.health?'STAV: '+project.health:''); set('exec-risk',project.risk||'');
+  {const hb=document.querySelector('.health-badge'); if(hb)hb.style.display=project.health?'':'none';
+   const rl=document.getElementById('exec-risk-line'); if(rl)rl.style.display=project.risk?'':'none';
+   const ai=document.getElementById('exec-ai'), sm=document.getElementById('exec-summary');
+   if(ai&&sm){const t=project.aiSummary&&project.aiSummary.html; if(t){sm.innerHTML=t;ai.style.display='';const w=document.getElementById('exec-ai-who');if(w&&project.aiSummary.who)w.textContent=project.aiSummary.who}
+     else if(!sm.dataset.live){ai.style.display='none'}}}
+  {const nm0=nextMilestone(), open=questions.filter(q=>q.status!=='done').length;
+   set('kpi-q-sub',(nm0?'blokují '+nm0.id+' · ':'')+questions.filter(q=>q.status==='done').length+' vyřešeno');
+   const ot=tasks.filter(t=>t.status!=='done'), ov=ot.filter(t=>t.over||(t.due&&t.due!=='—'&&t.due<TODAY));
+   set('kpi-to',ov.length); set('kpi-to-sub','z '+ot.length+' otevřených akcí');
+   const tt=document.getElementById('tl-title'); if(tt){const M=['leden','únor','březen','duben','květen','červen','červenec','srpen','září','říjen','listopad','prosinec'],a=new Date(project.start),b=new Date(project.end);
+     tt.textContent=isNaN(a)||isNaN(b)?'Roadmapa':'Roadmapa · '+M[a.getMonth()]+' — '+M[b.getMonth()]+' '+b.getFullYear()}}
   set('kpi-progress',project.progress);
   const nm=nextMilestone(), d=nm?daysTo(nm.date):0;
   set('kpi-next',nm?nm.id+' · '+nm.name:'—');
@@ -3353,7 +3386,7 @@ function applyProjectMeta(){
 
 /* ================= HROMADNÝ RENDER ================= */
 function renderAll(){
-  msSyncAll(); regSampleBtns();
+  msSyncAll(); regSampleBtns(); ovSampleBtn();
   computePositions(); applyProjectMeta(); renderLandStats();
   renderTimeline(); renderBoard(); renderMeetings(); renderIssues(); renderDecisions(); renderRisks();
   renderFeeds(); renderRiskCompact(); syncCounts(); buildWave();
@@ -3736,10 +3769,12 @@ function hydrate(rows){
   if(by.staff&&by.staff[0])staff=by.staff[0];
   if(by.roles&&by.roles[0])roles=by.roles[0];
   if(by.impact&&by.impact[0])impacts=Object.assign({init:false,open:{},done:[]},by.impact[0]);
-  if(by.milestone)milestones=by.milestone; if(by.meeting)meetings=by.meeting;
-  if(by.question)questions=by.question; if(by.decision)decisions=by.decision;
-  if(by.task)tasks=by.task; if(by.risk)risks=by.risk; if(by.evidence)evidence=by.evidence;
-  if(by.change)changes=by.change;
+  /* Databáze už něco obsahuje, takže chybějící skupina znamená „uživatel smazal všechno“ — ne „vrať ukázková data z kódu“.
+     (Dřív se po smazání všech milníků, otázek apod. po načtení znovu objevila vzorová data.) */
+  milestones=by.milestone||[]; meetings=by.meeting||[];
+  questions=by.question||[]; decisions=by.decision||[];
+  tasks=by.task||[]; risks=by.risk||[]; evidence=by.evidence||[];
+  changes=by.change||[];
   if(by.concept)concepts=by.concept; if(by.process)processes=by.process;
   if(by.pmgroup)pmgroups=by.pmgroup;
   if(by.output)outputs=by.output;
