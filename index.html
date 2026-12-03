@@ -556,6 +556,28 @@ body.authed #auth-btn{border-color:rgba(61,220,151,.35);color:var(--ok)}
 body.pm-ext #pmx-bar{display:flex}
 body.pm-ext #pm-viewbar,body.pm-ext #pm-help,body.pm-ext #pm-helpbox,body.pm-ext .pm-legend,body.pm-ext #pm-legshow{display:none!important}
 #pm-extbtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.gs-intro{font-size:12.5px;line-height:1.55;color:var(--text2);margin:2px 0 10px}
+.gs-sec{margin-top:14px}.gs-sec h4{font-size:13px;margin:0 0 6px;display:flex;gap:10px;align-items:center}
+.gs-row{display:grid;grid-template-columns:30px minmax(220px,1.3fr) 130px minmax(190px,1fr) auto auto auto auto;gap:8px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--border)}
+.gs-row input[type=text],.gs-row select,.gs-ms select{width:100%;min-width:0;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:inherit;font-size:12px;padding:5px 7px}
+.gs-n{font-family:var(--mono);font-size:11px;color:var(--text3);text-align:center}
+.gs-mem{grid-column:2/-1;font-size:11px;color:var(--text3);margin-top:-2px}
+.gs-box{border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.gs-ms{display:grid;grid-template-columns:44px minmax(180px,1.3fr) 92px minmax(220px,1.4fr) 130px minmax(200px,1fr);gap:8px;align-items:center;padding:5px 8px;border-bottom:1px solid var(--border);font-size:12px}
+.gs-ms.h,.gs-row.h{background:var(--panel2);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--text3)}
+.gs-warn{color:var(--risk);font-size:11.5px}.gs-ok{color:var(--ok);font-size:11.5px}
+.gs-pv{border:1px solid var(--border);border-radius:10px;padding:10px 12px;overflow-x:auto;background:var(--panel)}
+.gs-pvh{position:relative;height:22px;margin-left:230px;font-family:var(--mono);font-size:9.5px;color:var(--text3)}
+.gs-pvh span{position:absolute;top:2px;transform:translateX(-50%);white-space:nowrap}.gs-pvh b{color:var(--text2)}
+.gs-pr{display:flex;align-items:center;min-height:30px;border-top:1px solid var(--border)}
+.gs-pl{width:230px;flex:none;padding-right:10px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gs-pt{position:relative;flex:1;height:28px;min-width:620px}
+.gs-bar{position:absolute;top:7px;height:14px;border-radius:4px;opacity:.9}
+.gs-dia{position:absolute;top:4px;font-size:16px;line-height:20px;transform:translateX(-50%);color:var(--text);text-shadow:0 0 3px var(--bg),0 0 3px var(--bg);cursor:default}
+.gs-pk{display:flex;align-items:center;gap:8px;padding:3px 6px;border-radius:6px;font-size:12px;margin:0}
+.gs-pk:hover{background:rgba(255,255,255,.05)}.modal .gs-pk input{width:auto;flex:none}
+.gs-pk .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gs-pk i{font-style:normal;font-size:10.5px;color:var(--text3)}
+.gs-pk.d0{font-weight:700}
 .lm-legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:8px;margin:6px 0 10px}
 .lm-lg{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--border);border-radius:9px;padding:8px 10px;background:var(--panel);font-size:11.5px;line-height:1.45;color:var(--text2)}
 .lm-lg b{display:block;color:var(--text);font-size:12px;margin-bottom:1px}
@@ -1384,7 +1406,7 @@ body.pm-ribdrag{cursor:row-resize;user-select:none}
       </select>
     </div>
     <div class="edit-hint">✎ Editační režim je zapnutý — u karet klikněte na tužku pro úpravu, nebo přidejte novou položku pomocí ＋ v hlavičce sloupce.</div>
-    <div class="add-row"><button class="add-btn" onclick="openEditor('milestone')">＋ Nový milník</button><button class="btn ghost sm ed-only" id="ev-sample" style="color:var(--blocked)" title="Smaže vzorové důkazy, které aplikace obsahovala od začátku. Před smazáním se zeptám." onclick="regDeleteSample('evidence')">🗑 Smazat vzorové důkazy</button><button class="btn ghost sm ed-only" id="tk-sample" style="color:var(--blocked)" title="Smaže vzorové úkoly T-01 až T-05, které aplikace obsahovala od začátku. Před smazáním se zeptám." onclick="regDeleteSample('task')">🗑 Smazat vzorové úkoly</button><span id="ms-actions" style="display:contents"></span></div>
+    <div class="add-row"><button class="add-btn" onclick="openEditor('milestone')">＋ Nový milník</button><button class="btn ghost sm" id="gs-open" title="Gantt pro vedení\nSestavíte souhrnné procesy z několika procesů procesní mapy, připojíte k nim milníky a výsledek uložíte jako Ganttův diagram do Excelu — srozumitelný pro vedení." onclick="gsOpen()">📊 Gantt pro vedení</button><button class="btn ghost sm ed-only" id="ev-sample" style="color:var(--blocked)" title="Smaže vzorové důkazy, které aplikace obsahovala od začátku. Před smazáním se zeptám." onclick="regDeleteSample('evidence')">🗑 Smazat vzorové důkazy</button><button class="btn ghost sm ed-only" id="tk-sample" style="color:var(--blocked)" title="Smaže vzorové úkoly T-01 až T-05, které aplikace obsahovala od začátku. Před smazáním se zeptám." onclick="regDeleteSample('task')">🗑 Smazat vzorové úkoly</button><span id="ms-actions" style="display:contents"></span></div>
     <div class="board-filters" id="ms-filters"></div>
     <div class="board" id="board"></div>
   </section>
@@ -2074,6 +2096,13 @@ Tip: můžete vložit i strukturovaný výstup, který jste si ručně připravi
 
 <div class="modal-veil" id="pm-links-dlg" style="z-index:85" onclick="if(event.target===this)lmClose()">
   <div class="modal" style="width:min(1240px,97vw);max-height:92vh;display:flex;flex-direction:column;padding:20px 22px" id="lm-modal-root"></div>
+</div>
+
+<div class="modal-veil" id="gs-dlg" style="z-index:85" onclick="if(event.target===this)gsClose()">
+  <div class="modal" style="width:min(1280px,97vw);max-height:93vh;display:flex;flex-direction:column;padding:20px 22px" id="gs-root"></div>
+</div>
+<div class="modal-veil" id="gs-pick" style="z-index:90">
+  <div class="modal" style="width:min(720px,96vw);max-height:88vh;display:flex;flex-direction:column" id="gs-pick-root"></div>
 </div>
 
 <div class="modal-veil" id="pm-autost" style="z-index:300">
@@ -3163,6 +3192,256 @@ function lmMark(){
   if(first&&first.scrollIntoView)first.scrollIntoView({block:'nearest'});
 }
 
+/* ================= GANTT PRO VEDENÍ =================
+   Souhrnné („fiktivní“) procesy skládají několik procesů procesní mapy do jednoho řádku — pro vedení je to srozumitelnější
+   než desítky podprocesů. Řádek trvá od začátku nejdřívějšího po konec nejpozdějšího svého procesu. Milník patří do řádku,
+   který obsahuje proces, na nějž je milník navázaný; z toho se vygeneruje Gantt s diamanty milníků a uloží do Excelu. */
+const GS={src:'',pick:null};
+const gsPalette=()=>PM_COLORS.map(c=>c[1]);
+const gsColor=(g,i)=>pmHex(g.color)||gsPalette()[i%gsPalette().length];
+const gsNext=()=>'GS-'+(Math.max(0,...gsums.map(g=>parseInt(String(g.id).replace(/\D/g,''))||0))+1);
+const gsSrc=()=>GS.src||(processes.some(p=>p.scope==='map')?'map':pmScope());
+function gsSave(g){persist('gsum',g,gsums.indexOf(g))}
+function gsClean(){        // procesy, které už neexistují, vypadnou z řádků
+  if(!AUTH)return;
+  const ids=new Set(processes.map(p=>p.id));
+  gsums.forEach(g=>{const m=(g.members||[]).filter(x=>ids.has(x)); if(m.length!==(g.members||[]).length){g.members=m;gsSave(g)}});
+}
+function gsInfo(g){
+  const ps=(g.members||[]).map(pmById).filter(Boolean);
+  const st=ps.reduce((a,p)=>!a||p.start<a?p.start:a,''), en=ps.reduce((a,p)=>!a||p.end>a?p.end:a,'');
+  return {ps,start:st,end:en};
+}
+function gsModel(){
+  const anc={}; milestones.forEach(m=>{anc[m.id]=msAnchor(m)});
+  const rows=gsums.map((g,i)=>{const inf=gsInfo(g), set=new Set(g.members||[]);
+    return {g,i,col:gsColor(g,i),...inf,ms:milestones.filter(m=>anc[m.id].proc&&set.has(anc[m.id].proc)&&msValidDate(m.date))};});
+  const inRow=new Set(rows.flatMap(r=>r.ms.map(m=>m.id)));
+  const other=milestones.filter(m=>!inRow.has(m.id)&&msValidDate(m.date));
+  return {rows,other,anc};
+}
+function gsOpen(){
+  $('#gs-dlg').classList.add('open'); gsRender();
+}
+function gsClose(){$('#gs-dlg').classList.remove('open')}
+function gsRender(){
+  const root=$('#gs-root'); if(!root||!$('#gs-dlg').classList.contains('open'))return;
+  const ed=document.body.classList.contains('editing'), dis=ed?'':' disabled', M=gsModel();
+  const src=gsSrc(), procs=pmByNum(processes.filter(p=>p.scope===src)), pOpt=sel=>procs.map(p=>`<option value="${p.id}" ${p.id===sel?'selected':''}>${esc(lmLab(p))}</option>`).join('');
+  const colOpts=(g,i)=>PM_COLORS.map(([k,hex,l])=>`<option value="${k}" ${gsColor(g,i).toLowerCase()===hex.toLowerCase()?'selected':''}>${l}</option>`).join('');
+  const scopeOpts=[['map','Procesní mapa']].filter(()=>processes.some(p=>p.scope==='map')).concat(concepts.map(c=>['concept:'+c.id,'Koncept: '+c.name]));
+  const rowsHTML=M.rows.map(r=>`<div class="gs-row">
+      <span class="gs-n">${r.i+1}</span>
+      <input type="text"${dis} value="${esc(r.g.name||'')}" placeholder="Název souhrnného procesu (např. Projektová příprava)" onchange="gsName(${r.i},this.value)">
+      <select${dis} onchange="gsCol(${r.i},this.value)">${colOpts(r.g,r.i)}</select>
+      <span style="font-size:12px;color:var(--text2)">${r.ps.length} ${r.ps.length===1?'proces':(r.ps.length<5&&r.ps.length?'procesy':'procesů')}${r.start?' · '+esc(rkDate(r.start))+' – '+esc(rkDate(r.end)):' · <span class="gs-warn">žádný proces</span>'}</span>
+      <button class="btn ghost sm"${dis} onclick="gsPickOpen(${r.i})">Procesy…</button>
+      <button class="btn ghost sm"${dis} title="Posunout nahoru" onclick="gsMove(${r.i},-1)">↑</button>
+      <button class="btn ghost sm"${dis} title="Posunout dolů" onclick="gsMove(${r.i},1)">↓</button>
+      <button class="btn ghost sm"${dis} title="Smazat souhrnný proces (procesy v mapě zůstanou)" onclick="gsDel(${r.i})">✕</button>
+      <div class="gs-mem">${r.ps.length?esc(r.ps.map(p=>pmNumLabel(p)||pmNameOf(p)).join(', ')):'Zatím nejsou vybrány žádné procesy — klikněte na „Procesy…“.'}${r.ms.length?` · milníky: <b style="color:var(--text2)">${esc(r.ms.map(m=>m.id).join(', '))}</b>`:''}</div></div>`).join('');
+  const rowOpts=`<option value="">Přidat do řádku…</option>`+M.rows.map(r=>`<option value="${r.i}">${r.i+1}. ${esc(r.g.name||'(bez názvu)')}</option>`).join('')+'<option value="new">＋ Nový řádek z tohoto procesu</option>';
+  const msHTML=milestones.map(m=>{
+    const a=M.anc[m.id], p=a.proc?pmById(a.proc):null, row=p?M.rows.find(r=>(r.g.members||[]).includes(p.id)):null;
+    const status=!p?'<span class="gs-warn">bez navázání na proces — v Ganttu v řádku „Ostatní milníky“</span>'
+      :(row?`<span class="gs-ok">v řádku ${row.i+1}: ${esc(row.g.name||'(bez názvu)')}</span>`
+        :`<select${dis} onchange="gsAddAnchor('${m.id}',this.value);this.value=''">${rowOpts}</select><div class="gs-warn">proces není v žádném souhrnném procesu</div>`);
+    return `<div class="gs-ms"><b>${esc(m.id)}</b><span>${esc(m.name||'')}</span><span class="mono">${esc(rkDate(m.date))}</span>
+      <select${dis} onchange="gsAnchor('${m.id}',this.value,null)"><option value="">— bez navázání (datum ručně) —</option>${pOpt(a.proc)}</select>
+      <select${dis||(p?'':' disabled')} onchange="gsAnchor('${m.id}',null,this.value)"><option value="end" ${a.edge!=='start'?'selected':''}>konec procesu</option><option value="start" ${a.edge==='start'?'selected':''}>začátek procesu</option></select>
+      <div>${status}</div></div>`}).join('');
+  /* náhled */
+  const all=[]; M.rows.forEach(r=>{if(r.start){all.push(+new Date(r.start),+new Date(r.end))}}); milestones.forEach(m=>{if(msValidDate(m.date))all.push(+new Date(m.date))});
+  let pv='<div class="pm-hint">Až budou vybrané procesy a milníky s datem, ukáže se tady Gantt.</div>';
+  if(all.length){
+    const lo=Math.min(...all), hi=Math.max(...all), pad=Math.max((hi-lo)*0.03,6*864e5), s0=lo-pad, e0=hi+pad, X=t=>((t-s0)/(e0-s0)*100).toFixed(2);
+    let ticks=''; const Mn=['led','úno','bře','dub','kvě','čvn','čvc','srp','zář','říj','lis','pro'];
+    for(let d=new Date(new Date(s0).getFullYear(),Math.ceil(new Date(s0).getMonth()/3)*3,1),g=0;+d<=e0&&g<60;g++,d=new Date(d.getFullYear(),d.getMonth()+3,1))ticks+=`<span style="left:${X(+d)}%">${Mn[d.getMonth()]}${d.getMonth()===0?' <b>'+d.getFullYear()+'</b>':''}</span>`;
+    const dia=m=>`<span class="gs-dia" style="left:${X(+new Date(m.date))}%" title="${esc(m.id+' · '+(m.name||'')+' · '+rkDate(m.date))}">◆</span>`;
+    pv=`<div class="gs-pv"><div class="gs-pvh">${ticks}</div>`
+      +M.rows.map(r=>`<div class="gs-pr"><div class="gs-pl" title="${esc(r.g.name||'')}"><b>${r.i+1}.</b> ${esc(r.g.name||'(bez názvu)')}</div><div class="gs-pt">${r.start?`<i class="gs-bar" style="left:${X(+new Date(r.start))}%;width:${(X(+new Date(r.end))-X(+new Date(r.start))).toFixed(2)}%;background:${r.col}"></i>`:''}${r.ms.map(dia).join('')}</div></div>`).join('')
+      +(M.other.length?`<div class="gs-pr"><div class="gs-pl"><i>Ostatní milníky</i></div><div class="gs-pt">${M.other.map(dia).join('')}</div></div>`:'')+'</div>';
+  }
+  root.innerHTML=`<h3 style="margin-bottom:4px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">📊 Gantt pro vedení<span style="flex:1"></span>
+      <button class="btn primary sm" onclick="gsXlsx()">⬇ Uložit do Excelu</button><button class="btn ghost sm" onclick="gsClose()">✕ Zavřít</button></h3>
+    <div style="overflow:auto;padding-right:4px">
+    <div class="gs-intro">Pro vedení nemusí být vidět všechny procesy. Sestavte <b>souhrnné procesy</b> — každý spojí několik procesů procesní mapy a trvá od začátku nejdřívějšího po konec nejpozdějšího z nich. <b>Milník</b> se zobrazí v řádku, který obsahuje proces, na nějž je navázaný. Souhrnné procesy v procesní mapě nejsou, slouží jen pro tento Gantt.${ed?'':' <span class="gs-warn">Pro úpravy zapněte „✎ Úpravy“.</span>'}</div>
+    <div class="gs-sec"><h4>Souhrnné procesy <button class="btn ghost sm"${dis} onclick="gsAdd()">＋ Nový souhrnný proces</button>
+      <span style="font-size:11px;font-weight:400;color:var(--text3)">Zdroj procesů v nabídce:</span>
+      <select style="background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px;padding:3px 6px" onchange="GS.src=this.value;gsRender()">${scopeOpts.map(([v,t])=>`<option value="${esc(v)}" ${v===src?'selected':''}>${esc(t)}</option>`).join('')}</select></h4>
+      <div class="gs-box">${rowsHTML||'<div style="padding:16px;color:var(--text3);font-size:12.5px">Zatím žádný souhrnný proces. Přidejte první tlačítkem „＋ Nový souhrnný proces“.</div>'}</div></div>
+    <div class="gs-sec"><h4>Milníky a procesy, na které jsou navázané</h4>
+      <div class="gs-box"><div class="gs-ms h"><span>Číslo</span><span>Milník</span><span>Datum</span><span>Navázáno na proces</span><span>Hrana</span><span>Souhrnný proces</span></div>${msHTML||'<div style="padding:14px;color:var(--text3);font-size:12.5px">Zatím nejsou žádné milníky.</div>'}</div></div>
+    <div class="gs-sec"><h4>Náhled</h4>${pv}</div></div>`;
+}
+/* ---- obecný sešit .xlsx s více listy (bez knihoven; zip z pmZip) ---- */
+function xlsxBook(file,sheets){
+  const H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', ns='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+  const x=v=>String(v==null?'':v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const fonts=['<font><sz val="10"/><name val="Arial"/></font>'], fills=['<fill><patternFill patternType="none"/></fill>','<fill><patternFill patternType="gray125"/></fill>'];
+  const borders=['<border><left/><right/><top/><bottom/><diagonal/></border>','<border><left/><right/><top/><bottom style="thin"><color rgb="FFD5DAE3"/></bottom><diagonal/></border>'];
+  const xfs=[], xfI={}, fI={}, flI={};
+  const hex6=c=>(c||'#000000').slice(1).toUpperCase();
+  const font=o=>{const k=[o.b,o.fc,o.sz].join('|'); if(!(k in fI)){fI[k]=fonts.length;fonts.push(`<font>${o.b?'<b/>':''}<sz val="${o.sz||10}"/><color rgb="FF${hex6(o.fc||'#1b2233')}"/><name val="Arial"/></font>`)}return fI[k]};
+  const fill=c=>{if(!c)return 0; if(!(c in flI)){flI[c]=fills.length;fills.push(`<fill><patternFill patternType="solid"><fgColor rgb="FF${hex6(c)}"/><bgColor indexed="64"/></patternFill></fill>`)}return flI[c]};
+  const xf=o=>{o=o||{};const k=JSON.stringify(o); if(!(k in xfI)){xfI[k]=xfs.length;
+    xfs.push(`<xf numFmtId="${o.nf||0}" fontId="${font(o)}" fillId="${fill(o.bg)}" borderId="${o.bd?1:0}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${o.h||'left'}" vertical="${o.v||'center'}"${o.wrap?' wrapText="1"':''}${o.ind?` indent="${o.ind}"`:''}/></xf>`)}return xfI[k]};
+  xf({});
+  const ser=iso=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso));return m?Math.round(Date.UTC(+m[1],+m[2]-1,+m[3])/864e5)+25569:null};
+  const sheetsXml=sheets.map(sh=>{
+    let sd='', maxC=0;
+    sh.rows.forEach((row,ri)=>{
+      const r=ri+1; let cx='';
+      row.cells.forEach((c,ci)=>{
+        maxC=Math.max(maxC,ci+1); const ref=pmXlsxCol(ci)+r, st=xf(c.s);
+        if(c.v==null||c.v==='')cx+=`<c r="${ref}" s="${st}"/>`;
+        else if(c.t==='d'){const n=ser(c.v);cx+=n!=null?`<c r="${ref}" s="${xf(Object.assign({},c.s,{nf:164}))}"><v>${n}</v></c>`:`<c r="${ref}" s="${st}" t="inlineStr"><is><t>${x(c.v)}</t></is></c>`}
+        else if(c.t==='n')cx+=`<c r="${ref}" s="${st}"><v>${c.v}</v></c>`;
+        else cx+=`<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${x(c.v)}</t></is></c>`;
+      });
+      sd+=`<row r="${r}"${row.h?` ht="${row.h}" customHeight="1"`:''}>${cx}</row>`;
+    });
+    const pane=sh.freeze?`<pane xSplit="${sh.freeze.x||0}" ySplit="${sh.freeze.y||0}" topLeftCell="${pmXlsxCol(sh.freeze.x||0)}${(sh.freeze.y||0)+1}" activePane="${sh.freeze.x&&sh.freeze.y?'bottomRight':(sh.freeze.y?'bottomLeft':'topRight')}" state="frozen"/>`:'';
+    const mg=(sh.merges||[]).length?`<mergeCells count="${sh.merges.length}">${sh.merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:'';
+    return H+`<worksheet ${ns}><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:${pmXlsxCol(Math.max(0,maxC-1))}${sh.rows.length}"/><sheetViews><sheetView workbookViewId="0" showGridLines="0">${pane}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="18"/><cols>${sh.cols.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${sd}</sheetData>${mg}<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="8" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+  });
+  const styles=H+`<styleSheet ${ns}><numFmts count="1"><numFmt numFmtId="164" formatCode="d\\. m\\. yyyy"/></numFmts><fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="${borders.length}">${borders.join('')}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const n=sheets.length, R='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const files=[
+    ['[Content_Types].xml',H+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+    ['_rels/.rels',H+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml',H+`<workbook ${ns} xmlns:r="${R}"><sheets>${sheets.map((sh,i)=>`<sheet name="${x(sh.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels',H+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${n+1}" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml',styles]
+  ].concat(sheetsXml.map((xml,i)=>['xl/worksheets/sheet'+(i+1)+'.xml',xml]));
+  const a=document.createElement('a'); a.href=URL.createObjectURL(pmZip(files)); a.download=file+'.xlsx';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+/* Gantt pro vedení do Excelu: list 1 = Gantt souhrnných procesů s milníky, list 2 = milníky, list 3 = složení souhrnných procesů */
+function gsXlsx(){
+  const M=gsModel(), rows=M.rows.filter(r=>r.start);
+  if(!rows.length){toast('Nejdřív vytvořte souhrnný proces a vyberte do něj procesy');return}
+  const HB='#1F2A44', hs=(h,o)=>Object.assign({b:1,fc:'#FFFFFF',bg:HB,h:h||'center',wrap:1},o||{});
+  const all=[]; rows.forEach(r=>all.push(+new Date(r.start),+new Date(r.end))); milestones.forEach(m=>{if(msValidDate(m.date))all.push(+new Date(m.date))});
+  const lo=Math.min(...all), hi=Math.max(...all), a0=new Date(lo), b0=new Date(hi);
+  const months=[]; for(let y=a0.getUTCFullYear(),mo=a0.getUTCMonth();Date.UTC(y,mo,1)<=hi;mo++){if(mo>11){mo=0;y++}months.push({y,m:mo,a:Date.UTC(y,mo,1),b:Date.UTC(y,mo+1,1)})}
+  const todayT=pmD(TODAY), nT=7, txt=['Č.','Souhrnný proces','Od','Do','Trvání','Milníky','Zahrnuté procesy'], widths=[5,38,11,11,9,44,46];
+  const lines=(t,w)=>String(t||'').split('\n').reduce((a,l)=>a+Math.max(1,Math.ceil(l.length*1.12/Math.max(4,w))),0);
+  const msLine=m=>`${m.id} · ${rkDate(m.date)} · ${m.name||''}`;
+  const h1=[],h2=[], merges=[];
+  txt.forEach((t,i)=>{h1.push({v:t,s:hs(i===1||i>=5?'left':'center')});h2.push({v:'',s:hs()});merges.push(`${pmXlsxCol(i)}1:${pmXlsxCol(i)}2`)});
+  let yFrom=null,yStart=0;
+  months.forEach((mo,i)=>{
+    h1.push({v:yFrom===mo.y?'':mo.y,s:hs()});
+    if(yFrom!==mo.y){if(yFrom!==null&&i-1>yStart)merges.push(`${pmXlsxCol(nT+yStart)}1:${pmXlsxCol(nT+i-1)}1`);yFrom=mo.y;yStart=i}
+    h2.push({v:mo.m+1,t:'n',s:{b:1,fc:'#FFFFFF',bg:todayT>=mo.a&&todayT<mo.b?'#E8590C':HB,h:'center',sz:8}});
+  });
+  if(months.length-1>yStart)merges.push(`${pmXlsxCol(nT+yStart)}1:${pmXlsxCol(nT+months.length-1)}1`);
+  const gRows=[{cells:h1,h:18},{cells:h2,h:16}];
+  const lum=c=>{const n=parseInt(c.slice(1),16);return (0.299*(n>>16&255)+0.587*(n>>8&255)+0.114*(n&255))/255};
+  const bodyRow=(num,name,start,end,msL,members,col,msList,idx)=>{
+    const base={bd:1,wrap:1}, cells=[
+      {v:num,s:Object.assign({},base,{h:'center',b:1})},{v:name,s:Object.assign({},base,{b:1})},
+      {v:start||'',t:'d',s:Object.assign({},base,{h:'center'})},{v:end||'',t:'d',s:Object.assign({},base,{h:'center'})},
+      {v:start?pmDurShort({start,end}):'',s:Object.assign({},base,{h:'center'})},
+      {v:msL,s:base},{v:members,s:Object.assign({},base,{sz:9,fc:'#4a566f'})}];
+    const s0=start?pmD(start):null, e1=end?pmD(end)+PMDAY:null;
+    months.forEach(mo=>{
+      const on=s0!=null&&s0<mo.b&&e1>mo.a, ms=msList.filter(m=>{const t=pmD(m.date);return t>=mo.a&&t<mo.b});
+      const bg=on?col:(todayT>=mo.a&&todayT<mo.b?'#FFF1E6':null);
+      cells.push({v:ms.length?'◆'.repeat(ms.length):'',s:{bd:1,bg,h:'center',b:1,sz:11,fc:on?(lum(col)>.6?'#1b2233':'#FFFFFF'):'#B3261E'}});
+    });
+    const ln=Math.max(lines(name,widths[1]),lines(msL,widths[5]),lines(members,widths[6]*1.15),1);
+    gRows.push({cells,h:Math.max(20,13*ln+6)});
+  };
+  rows.forEach((r,i)=>bodyRow(i+1,r.g.name||'(bez názvu)',r.start,r.end,r.ms.map(msLine).join('\n'),r.ps.map(p=>`${pmNumLabel(p)} ${pmNameOf(p)}`.trim()).join('\n'),r.col,r.ms,i));
+  if(M.other.length)bodyRow('','Ostatní milníky','','',M.other.map(msLine).join('\n'),'','#9aa1b5',M.other,rows.length);
+  gRows.push({cells:[{v:'',s:{}},{v:'◆ = milník (číslo, datum a název jsou ve sloupci „Milníky“). Souhrnný proces trvá od začátku nejdřívějšího po konec nejpozdějšího ze zahrnutých procesů.',s:{fc:'#5c6473',sz:9}}],h:18});
+  const sh1={name:'Gantt pro vedení',cols:widths.concat(months.map(()=>3.8)),rows:gRows,merges,freeze:{x:2,y:2}};
+  /* list Milníky */
+  const hd=(arr)=>({cells:arr.map((t,i)=>({v:t,s:hs(i===1?'left':'center')})),h:20});
+  const mRows=[hd(['Číslo','Milník','Datum','Stav','Navázáno na proces','Hrana procesu','Souhrnný proces'])];
+  milestones.forEach(m=>{
+    const a=M.anc[m.id], p=a.proc?pmById(a.proc):null, row=p?M.rows.find(r=>(r.g.members||[]).includes(p.id)):null, b={bd:1,wrap:1};
+    const nm=((PM_STATUSLBL||{})[m.status]||m.status||'');
+    mRows.push({cells:[{v:m.id,s:Object.assign({},b,{h:'center',b:1})},{v:m.name||'',s:b},{v:m.date||'',t:'d',s:Object.assign({},b,{h:'center'})},{v:nm,s:Object.assign({},b,{h:'center'})},{v:p?`${pmNumLabel(p)} ${pmNameOf(p)}`.trim():'— bez navázání —',s:b},{v:p?(a.edge==='start'?'začátek':'konec'):'',s:Object.assign({},b,{h:'center'})},{v:row?`${row.i+1}. ${row.g.name||'(bez názvu)'}`:'—',s:b}],h:Math.max(18,13*Math.max(lines(m.name,40),lines(p?pmNameOf(p):'',40))+6)});
+  });
+  const sh2={name:'Milníky',cols:[8,40,12,16,44,14,36],rows:mRows,freeze:{y:1}};
+  /* list Složení */
+  const cRows=[hd(['Souhrnný proces','Č. procesu','Proces','Od','Do','Gestor'])];
+  M.rows.forEach(r=>r.ps.forEach((p,k)=>{
+    const b={bd:1,wrap:1};
+    cRows.push({cells:[{v:k===0?(r.g.name||'(bez názvu)'):'',s:Object.assign({},b,{b:1})},{v:pmNumLabel(p)||'',s:Object.assign({},b,{h:'center'})},{v:pmNameOf(p),s:b},{v:p.start,t:'d',s:Object.assign({},b,{h:'center'})},{v:p.end,t:'d',s:Object.assign({},b,{h:'center'})},{v:p.gestor?pmGestorLabel(p.gestor):'—',s:b}],h:Math.max(18,13*lines(pmNameOf(p),50)+6)});
+  }));
+  const sh3={name:'Složení',cols:[34,11,50,12,12,34],rows:cRows,freeze:{y:1}};
+  xlsxBook('Gantt pro vedení',[sh1,sh2,sh3]);
+  toast('Gantt pro vedení uložen do Excelu');
+}
+function gsAdd(){const g={id:gsNext(),name:'',color:'',members:[]};gsums.push(g);gsSave(g);gsRender()}
+function gsName(i,v){const g=gsums[i];if(!g)return;g.name=v.trim();gsSave(g);gsRender()}
+function gsCol(i,k){const g=gsums[i];if(!g)return;g.color=k;gsSave(g);gsRender()}
+function gsMove(i,d){const j=i+d;if(j<0||j>=gsums.length)return;[gsums[i],gsums[j]]=[gsums[j],gsums[i]];gsums.forEach((g,k)=>gsSave(g));gsRender()}
+function gsDel(i){
+  const g=gsums[i]; if(!g)return;
+  pmAsk('Smazat souhrnný proces?',`<b>${esc(g.name||'(bez názvu)')}</b> se smaže z Ganttu pro vedení. Procesy v procesní mapě ani milníky se nezmění.`,'Smazat',()=>{gsums.splice(i,1);persistDelete('gsum',g);gsRender()});
+}
+/* výběr procesů souhrnného procesu */
+function gsPickOpen(i){
+  const g=gsums[i]; if(!g)return;
+  GS.pick={i,sel:new Set(g.members||[])}; gsPickRender(); $('#gs-pick').classList.add('open');
+}
+function gsPickRender(){
+  const P=GS.pick; if(!P)return;
+  const src=gsSrc(), procs=pmByNum(processes.filter(p=>p.scope===src)), g=gsums[P.i];
+  const other={}; gsums.forEach((q,k)=>{if(k!==P.i)(q.members||[]).forEach(id=>other[id]=k+1)});
+  const anc={}; milestones.forEach(m=>{const a=msAnchor(m); if(a.proc)(anc[a.proc]=anc[a.proc]||[]).push(m.id)});
+  $('#gs-pick-root').innerHTML=`<h3 style="margin-bottom:6px">Procesy souhrnného procesu: ${esc(g.name||'(bez názvu)')}</h3>
+    <div class="gs-intro">Zaškrtněte procesy, které se mají sloučit. Zaškrtnutí procesu s podprocesy vybere i jeho podprocesy. ◆ označuje proces, na který je navázaný milník — ten by měl být v některém souhrnném procesu. Proces, který už je v jiném řádku, se zaškrtnutím přesune sem.</div>
+    <div style="overflow:auto;border:1px solid var(--border);border-radius:9px;padding:6px;flex:1;min-height:200px">
+    ${procs.map(p=>{const d=Math.min(2,pmDepth(p)), on=P.sel.has(p.id);
+      return `<label class="gs-pk d${d}" style="padding-left:${6+d*16}px"><input type="checkbox" ${on?'checked':''} onchange="gsPickTog('${p.id}',this.checked)"><span class="t">${esc(lmLab(p))}</span>${anc[p.id]?`<i style="color:var(--accent)">◆ ${esc(anc[p.id].join(', '))}</i>`:''}${other[p.id]?`<i>v řádku ${other[p.id]}</i>`:''}<i>${esc(rkDate(p.start))} – ${esc(rkDate(p.end))}</i></label>`}).join('')||'<div style="padding:12px;color:var(--text3)">V tomto zdroji nejsou žádné procesy.</div>'}</div>
+    <div class="m-actions"><span style="margin-right:auto;font-size:12px;color:var(--text3)">Vybráno: ${P.sel.size}</span><button class="btn ghost" onclick="gsPickClose()">Storno</button><button class="btn primary" onclick="gsPickApply()">Použít</button></div>`;
+}
+function gsPickTog(id,on){
+  const P=GS.pick; if(!P)return; const p=pmById(id); if(!p)return;
+  const ids=[id].concat(pmDescOf(id).map(x=>x.id));
+  ids.forEach(x=>{if(on)P.sel.add(x);else P.sel.delete(x)}); gsPickRender();
+}
+function gsPickClose(){GS.pick=null;$('#gs-pick').classList.remove('open')}
+function gsPickApply(){
+  const P=GS.pick; if(!P)return; const g=gsums[P.i]; if(!g)return;
+  const src=gsSrc(), visible=new Set(processes.filter(p=>p.scope===src).map(p=>p.id));
+  const keep=(g.members||[]).filter(id=>!visible.has(id));        // procesy z jiného zdroje zůstanou
+  g.members=keep.concat([...P.sel].filter(id=>visible.has(id)));
+  gsums.forEach(q=>{if(q!==g){const m=(q.members||[]).filter(id=>!P.sel.has(id)||!visible.has(id));if(m.length!==(q.members||[]).length){q.members=m;gsSave(q)}}});
+  gsSave(g); gsPickClose(); gsRender();
+}
+/* navázání milníku na proces přímo z tohoto okna */
+function msSetAnchor(m,procId,edge){
+  processes.forEach(p=>{
+    const a=(p.msStart||[]).filter(x=>x!==m.id), b=(p.msEnd||[]).filter(x=>x!==m.id);
+    if(a.length!==(p.msStart||[]).length||b.length!==(p.msEnd||[]).length){p.msStart=a;p.msEnd=b;if(p.scope==='map')p.mapEdited=true;pmQueue(p)}
+  });
+  const p=procId?pmById(procId):null;
+  if(p){const k=edge==='start'?'msStart':'msEnd'; p[k]=Array.isArray(p[k])?p[k]:[]; p[k].push(m.id);
+    if(!m.locked)m.date=(edge==='start'?p.start:p.end)||m.date; m.phase=pmNameOf(pmRootOf(p)); if(p.scope==='map')p.mapEdited=true; pmQueue(p)}
+  persist('milestone',m,milestones.indexOf(m));
+}
+function gsAnchor(mid,procId,edge){
+  const m=milestones.find(x=>x.id===mid); if(!m)return;
+  const a=msAnchor(m); msSetAnchor(m,procId==null?a.proc:procId,edge==null?a.edge:edge);
+  msRenumber(true); renderAll(); gsRender();
+}
+function gsAddAnchor(mid,v){
+  if(v==='')return; const m=milestones.find(x=>x.id===mid); if(!m)return; const a=msAnchor(m), p=a.proc?pmById(a.proc):null; if(!p)return;
+  let g;
+  if(v==='new'){g={id:gsNext(),name:pmNameOf(p),color:'',members:[p.id]};gsums.push(g)}
+  else g=gsums[+v];
+  if(!g)return; if(!(g.members||[]).includes(p.id))g.members=(g.members||[]).concat(p.id);
+  gsums.forEach(q=>{if(q!==g&&(q.members||[]).includes(p.id)){q.members=q.members.filter(x=>x!==p.id);gsSave(q)}});
+  gsSave(g); gsRender();
+}
+
 /* ================= REGISTR RIZIK A ROZHODNUTÍ ================= */
 const RK={st:'',lv:'',q:''}, DK={st:'',rev:'',q:''};
 const rkLvl=r=>({'Nízká':1,'Střední':2,'Vysoká':3}[r.prob]||2)*({'Nízká':1,'Střední':2,'Vysoká':3}[r.sev]||2);
@@ -3482,7 +3761,7 @@ function applyProjectMeta(){
 /* ================= HROMADNÝ RENDER ================= */
 function renderAll(){
   milestones.sort((x,y)=>msNumOf(x.id)-msNumOf(y.id)||String(x.id).localeCompare(String(y.id),'cs'));      // vždy podle čísla: M1, M2, M3…
-  msSyncAll(); regSampleBtns(); ovSampleBtn();
+  msSyncAll(); gsClean(); regSampleBtns(); ovSampleBtn();
   computePositions(); applyProjectMeta(); renderLandStats();
   renderTimeline(); renderBoard(); renderMeetings(); renderIssues(); renderDecisions(); renderRisks();
   renderFeeds(); renderRiskCompact(); syncCounts(); buildWave();
@@ -3875,6 +4154,7 @@ function hydrate(rows){
   if(by.concept)concepts=by.concept; if(by.process)processes=by.process;
   if(by.pmgroup)pmgroups=by.pmgroup;
   if(by.output)outputs=by.output;
+  gsums=by.gsum||[];
 }
 function rowFor(entity,o,i){return {project_id:SUPA.projectId,entity,id:idOf(entity,o),sort:i,data:o}}
 /* ================= ULOŽENÍ DAT: kontrola, stav a ověření =================
@@ -3935,7 +4215,7 @@ async function persistAll(){
     {project_id:SUPA.projectId,entity:'staff',id:'meta',sort:0,data:staff},
     {project_id:SUPA.projectId,entity:'roles',id:'meta',sort:0,data:roles},
     {project_id:SUPA.projectId,entity:'impact',id:'meta',sort:0,data:impacts}];
-  [['milestone',milestones],['meeting',meetings],['question',questions],['decision',decisions],['task',tasks],['risk',risks],['evidence',evidence],['concept',concepts],['process',processes],['pmgroup',pmgroups],['output',outputs]]
+  [['milestone',milestones],['meeting',meetings],['question',questions],['decision',decisions],['task',tasks],['risk',risks],['evidence',evidence],['concept',concepts],['process',processes],['pmgroup',pmgroups],['output',outputs],['gsum',gsums]]
     .forEach(([e,arr])=>arr.forEach((o,i)=>rows.push(rowFor(e,o,i))));
   rows[1].id='meta';
   return dbRun('all','všechna data',()=>sb.from('pi_entities').upsert(rows).select('id'),rows.length);
@@ -3989,7 +4269,7 @@ async function dbVerifyRows(rows){
 }
 function saveAllRows(){
   const rows=saveMetaRows().concat([{project_id:SUPA.projectId,entity:'impact',id:'meta',sort:0,data:impacts}]);
-  [['milestone',milestones],['meeting',meetings],['question',questions],['decision',decisions],['task',tasks],['risk',risks],['evidence',evidence],['concept',concepts],['process',processes],['pmgroup',pmgroups],['output',outputs]]
+  [['milestone',milestones],['meeting',meetings],['question',questions],['decision',decisions],['task',tasks],['risk',risks],['evidence',evidence],['concept',concepts],['process',processes],['pmgroup',pmgroups],['output',outputs],['gsum',gsums]]
     .forEach(([e,arr])=>arr.forEach((o,i)=>rows.push(rowFor(e,o,i))));
   return rows;
 }
@@ -4555,6 +4835,7 @@ function pmGLines(p,kind,showP){
    přizpůsobuje poloze svých členů. */
 let pmgroups=[];
 let outputs=[];
+let gsums=[];      // souhrnné („fiktivní“) procesy pro Gantt pro vedení: {id,name,color,members:[id procesů]}
 const pmGroupsIn=()=>pmgroups.filter(g=>g.scope===pmScope());
 
 /* Vedení vazby: místo diagonály přes celé plátno jde vazba vodorovně,
