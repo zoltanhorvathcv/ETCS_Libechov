@@ -3380,15 +3380,15 @@ function gsLeadSheet(M,RK,hs,HB){
   const rows=M.rows.filter(r=>r.start), todayT=pmD(TODAY), byDate=(a,b)=>String(a.date).localeCompare(String(b.date));
   const all=[]; rows.forEach(r=>all.push(+new Date(r.start),+new Date(r.end)));
   milestones.forEach(m=>{if(msValidDate(m.date))all.push(+new Date(m.date))}); RK.forEach(x=>{if(x.re)all.push(+new Date(x.re.s),+new Date(x.re.e))});
-  const months=gsMonths(all), nT=5, widths=[8,50,11,11,12], MW=3.8, NM=months.length;
-  const H=gsHead(['Č.','Název','Od','Do','Trvání'],i=>i===1,months,nT,hs,HB), out=H.rows.slice();
+  const months=gsMonths(all), nT=6, widths=[8,50,11,11,12,9], MW=3.8, NM=months.length;
+  const H=gsHead(['Č.','Název','Od','Do','Trvání','Úroveň'],i=>i===1,months,nT,hs,HB), out=H.rows.slice();
   const lum=c=>{const n=parseInt(c.slice(1),16);return (0.299*(n>>16&255)+0.587*(n>>8&255)+0.114*(n&255))/255};
   const lines=(t,w)=>String(t||'').split('\n').reduce((a,l)=>a+Math.max(1,Math.ceil(l.length*1.12/Math.max(4,w))),0);
   const mi=iso=>{const t=pmD(iso);return months.findIndex(mo=>t>=mo.a&&t<mo.b)};
   const todayBg=mo=>todayT>=mo.a&&todayT<mo.b?'#FFF1E6':null;
   const emptyTl=()=>months.map(mo=>({v:'',s:{bd:1,bg:todayBg(mo)}}));
   const left=(a,b,c,d,e,st)=>[{v:a,s:Object.assign({h:'center',b:1,bd:1,wrap:1},st)},{v:b,s:Object.assign({bd:1,wrap:1},st)},
-    {v:c||'',t:'d',s:Object.assign({h:'center',bd:1},st,{b:0})},{v:d||'',t:'d',s:Object.assign({h:'center',bd:1},st,{b:0})},{v:e||'',s:Object.assign({h:'center',bd:1},st,{b:0})}];
+    {v:c||'',t:'d',s:Object.assign({h:'center',bd:1},st,{b:0})},{v:d||'',t:'d',s:Object.assign({h:'center',bd:1},st,{b:0})},{v:e||'',s:Object.assign({h:'center',bd:1},st,{b:0})},{v:'',s:Object.assign({h:'center',bd:1},st,{b:0})}];
   const sumRow=(r,i)=>{
     const fc=lum(r.col)>.6?'#1b2233':'#FFFFFF', st={bg:r.col,fc,b:1}, tl=months.map(mo=>({v:'',s:{bd:1,bg:(pmD(r.start)<mo.b&&pmD(r.end)+PMDAY>mo.a)?r.col:todayBg(mo)}}));
     r.ms.forEach(m=>{const k=mi(m.date); if(k>=0)tl[k]={v:'◆',s:{bd:1,bg:r.col,h:'center',b:1,sz:11,fc}}});
@@ -3405,10 +3405,15 @@ function gsLeadSheet(M,RK,hs,HB){
   /* dopad rizika na jiný milník než ten, pod kterým riziko leží */
   const msById=id=>id?milestones.find(q=>q.id===id):null;
   const impOf=(x,own)=>{const m=msById(x.r.impms); return m&&!(own&&own.id===m.id)?m:null};
+  /* grafika: tečky ●●○ (1–3) a barevná buňka úrovně = pravděpodobnost × závažnost */
+  const LV3={'Nízká':1,'Střední':2,'Vysoká':3}, dots=v=>LV3[v]?'●'.repeat(LV3[v])+'○'.repeat(3-LV3[v])+' '+v:'nezadána';
+  const LVC={3:{bg:'#D64550',fc:'#FFFFFF'},2:{bg:'#F2B134',fc:'#1b2233'},1:{bg:'#6CC08B',fc:'#1b2233'}};
   const riskRow=(x,own,pre)=>{
     const col=x.row?x.row.col:'#9aa1b5', ht=gsHatch(col), re=x.re, st={bg:gsMix(col,.9),fc:'#1b2233'}, im=impOf(x,own);
-    const nm='⚠ '+(pre||'')+x.r.t+(im?'\n→ dopad i na '+im.id+' · '+(im.name||'')+(x.r.impmst?': '+x.r.impmst:''):'');
+    const nm='⚠ '+(pre||'')+x.r.t+(im?'\n→ dopad i na '+im.id+' · '+(im.name||'')+(x.r.impmst?': '+x.r.impmst:''):'')
+      +'\nPravděpodobnost '+dots(x.r.prob)+'   ·   Závažnost '+dots(x.r.sev);
     const L=left(x.r.id,nm,re?re.s:'',re?re.e:'',re?pmDurShort({start:re.s,end:re.e}):'čas nezadán',st); L[1].s=Object.assign({},L[1].s,{ind:2});
+    const lc=LVC[rkBand(x.lv)]; L[5]={v:x.lv,t:'n',s:{bd:1,bg:lc.bg,fc:lc.fc,b:1,sz:12,h:'center'}};
     const tl=emptyTl();
     if(re){const r0=pmD(re.s),r1=pmD(re.e)+PMDAY; months.forEach((mo,k)=>{if(r0<mo.b&&r1>mo.a)tl[k]={v:'',s:Object.assign({bd:1,h:'center'},ht)}})}
     out.push({cells:L.concat(tl),h:Math.max(20,13*lines(nm,widths[1]-4)+6)});
@@ -3420,7 +3425,7 @@ function gsLeadSheet(M,RK,hs,HB){
     const tl=emptyTl(), k=mi(m.date); if(k>=0)tl[k]={v:'⚠',s:{bd:1,bg:'#FDECEA',h:'center',b:1,sz:11,fc:'#B3261E'}};
     out.push({cells:L.concat(tl),h:Math.max(20,13*lines(nm,widths[1]-4)+6)});
   };
-  const sep=t=>{const g={v:'',s:{bd:1,bg:'#E3E6EE'}}; out.push({cells:[g,{v:t,s:{b:1,bd:1,bg:'#E3E6EE',fc:'#1b2233'}},g,g,g].concat(months.map(()=>g)),h:20})};
+  const sep=t=>{const g={v:'',s:{bd:1,bg:'#E3E6EE'}}; out.push({cells:[g,{v:t,s:{b:1,bd:1,bg:'#E3E6EE',fc:'#1b2233'}},g,g,g,g].concat(months.map(()=>g)),h:20})};
   /* ke kterému milníku souhrnného procesu riziko patří: milník zvolený u rizika, jinak navázaný na stejný proces, jinak první po konci procesu rizika, jinak poslední */
   const rkFor=(x,r)=>{const ms=r.ms, same=ms.filter(m=>M.anc[m.id].proc===x.r.proc); return ms.find(m=>m.id===x.r.ms)||same[0]||ms.find(m=>m.date>=(x.ex?x.ex.e:''))||ms[ms.length-1]};
   rows.forEach(r=>{r.ms=r.ms.slice().sort(byDate)});
@@ -3437,6 +3442,13 @@ function gsLeadSheet(M,RK,hs,HB){
   if(M.other.length){sep('Milníky bez souhrnného procesu');M.other.slice().sort(byDate).forEach(m=>{msRow(m,'#9aa1b5');impRows(m)})}
   const free=RK.filter(x=>!x.row); if(free.length){sep('Rizika bez navázání na milník');free.forEach(x=>riskRow(x,null,''))}
   out.push({cells:[{v:'',s:{}},{v:'Pruh = souhrnný proces (od začátku nejdřívějšího po konec nejpozdějšího ze zahrnutých procesů). Nad pruhem je vždy jeho milník: ◆ = milník (jedno datum – datum dokončení), jeho číslo a název jsou v časové ose. ↳ ⚠ = dopad rizika z jiného procesu na tento milník. Detailní procesy jsou na listu „Gantt detailní“.',s:{fc:'#5c6473',sz:9}}],h:18});
+  if(RK.length){
+    const lg=(chip,txt)=>out.push({cells:[{v:chip[0],s:{bd:1,bg:chip[1],fc:chip[2],b:1,h:'center'}},{v:txt,s:{fc:'#5c6473',sz:9}}],h:16});
+    lg(['6–9',LVC[3].bg,LVC[3].fc],'Úroveň rizika (sloupec Úroveň) = pravděpodobnost × závažnost, každá 1–3: vysoká úroveň (6–9)');
+    lg(['3–4',LVC[2].bg,LVC[2].fc],'střední úroveň (3–4)');
+    lg(['1–2',LVC[1].bg,LVC[1].fc],'nízká úroveň (1–2)');
+    out.push({cells:[{v:'',s:{}},{v:'Pravděpodobnost a závažnost v popisu rizika: ●●● vysoká · ●●○ střední · ●○○ nízká',s:{fc:'#5c6473',sz:9}}],h:16});
+  }
   if(RK.length)out.push({cells:[{v:'',s:Object.assign({bd:1},gsHatch('#9aa1b5'))},{v:'Šrafované pole = čas na řešení rizika, pokud nastane. Je součástí procesu: leží uvnitř něj a končí společně s ním i s milníkem. Barva šraf odpovídá souhrnnému procesu.',s:{fc:'#5c6473',sz:9}}],h:18});
   return {name:'Gantt pro vedení',cols:widths.concat(months.map(()=>MW)),rows:out,merges:H.merges,freeze:{x:2,y:2}};
 }
