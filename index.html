@@ -2776,11 +2776,13 @@ function mtgQFill(){const q=questions.find(x=>x.id===document.getElementById('mq
 /* ---- změna termínu dohodnutá na jednání: milník, proces, úkol, otázka ----
    Aplikace nic sama neposouvá dál než zvolený termín (a milníky, které se v procesu zakotvené drží jeho hrany);
    porušené vazby jen vypíše. Zapíše se i do historie „Co se změnilo“ se zdrojem jednání. */
-const MTG_DT_TYPES=[['milestone','Milník'],['process','Proces (procesní mapa / koncept)'],['task','Úkol'],['question','Otázka']];
+const MTG_DT_TYPES=[['milestone','Milník'],['process','Proces (procesní mapa / koncept)'],['task','Úkol'],['question','Otázka'],['risk','Riziko (termín opatření)'],['decision','Rozhodnutí (datum)']];
 function mtgDtObjs(type,scope){
   if(type==='milestone')return milestones.filter(m=>msValidDate(m.date)).map(m=>[m.id,m.id+' · '+(m.name||'')+' ('+rkDate(m.date)+')']);
   if(type==='process')return pmByNum(processes.filter(p=>p.scope===scope&&!pmKidsOf(p.id).length)).map(p=>[p.id,lmLab(p)+' ('+rkDate(p.start)+' – '+rkDate(p.end)+')']);
   if(type==='task')return tasks.map(t=>[t.id,t.id+' · '+(t.t||'')+' ('+rkDate(t.due)+')']);
+  if(type==='risk')return risks.filter(r=>(r.status||'open')!=='closed').map(r=>[r.id,r.id+' · '+(r.t||'')+' ('+rkDate(r.due)+')']);
+  if(type==='decision')return decisions.map(d=>[d.id,d.id+' · '+(d.t||'')+' ('+rkDate(d.date)+')']);
   return questions.filter(q=>q.status!=='done').map(q=>[q.id,q.id+' · '+(q.q||'')+' ('+rkDate(q.due)+')']);
 }
 function mtgDtFill(){
@@ -2819,6 +2821,8 @@ function mtgDateReview(mk){
   }else if(type==='process'){
     obj=pmById(id); if(!obj)return; field=fld; label='Proces '+lmLab(obj)+' — '+(field==='start'?'začátek':'konec'); old=obj[field];
   }else if(type==='task'){obj=tasks.find(x=>x.id===id); if(!obj)return; field='due'; label='Úkol '+obj.id+' · '+(obj.t||''); old=obj.due}
+  else if(type==='risk'){obj=risks.find(x=>x.id===id); if(!obj)return; field='due'; label='Riziko '+obj.id+' — termín opatření'; old=obj.due}
+  else if(type==='decision'){obj=decisions.find(x=>x.id===id); if(!obj)return; field='date'; label='Rozhodnutí '+obj.id+' — datum'; old=obj.date}
   else{obj=questions.find(x=>x.id===id); if(!obj)return; field='due'; label='Otázka '+obj.id; old=obj.due}
   if(old===nw){toast('Nový termín je stejný jako dosavadní');return}
   /* procesy: kontrola Od ≤ Do, dotčené milníky a porušené vazby po změně */
@@ -2844,6 +2848,8 @@ function mtgDateApply(mk,type,obj,field,old,nw,label,why){
   else if(type==='process'||obj.scope){
     histPush(); obj[field]=nw; pmSyncMilestones(obj); if(obj.scope==='map')obj.mapEdited=true; pmQueue(obj); computePositions();
   }else if(type==='task'){obj.due=nw;persist('task',obj,tasks.indexOf(obj))}
+  else if(type==='risk'){obj.due=nw;persist('risk',obj,risks.indexOf(obj))}
+  else if(type==='decision'){obj.date=nw;persist('decision',obj,decisions.indexOf(obj))}
   else{obj.due=nw;persist('question',obj,questions.indexOf(obj))}
   const plain=label+': '+rkDate(old)+' → '+rkDate(nw)+(why?' ('+why+')':'');
   const e={id:'c'+Date.now(),kind:'Změna termínu',color:'var(--replanned)',text:'<b>'+esc(label)+'</b>: '+esc(rkDate(old))+' → <b>'+esc(rkDate(nw))+'</b> · jednání <b>'+esc(m.t||'')+'</b>'+(why?' — '+esc(why):''),
@@ -3533,7 +3539,7 @@ function xlsxBook(file,sheets){
   const files=[
     ['[Content_Types].xml',H+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/></Types>`],
     ['_rels/.rels',H+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
-    ['xl/workbook.xml',H+`<workbook ${ns} xmlns:r="${R}"><sheets>${sheets.map((sh,i)=>`<sheet name="${x(sh.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`],
+    ['xl/workbook.xml',H+`<workbook ${ns} xmlns:r="${R}"><sheets>${sheets.map((sh,i)=>`<sheet name="${x(sh.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets>${sheets.some(sh=>sh.freeze&&sh.freeze.y)?`<definedNames>${sheets.map((sh,i)=>sh.freeze&&sh.freeze.y?`<definedName name="_xlnm.Print_Titles" localSheetId="${i}">'${x(sh.name)}'!$1:$${sh.freeze.y}</definedName>`:'').join('')}</definedNames>`:''}</workbook>`],
     ['xl/_rels/workbook.xml.rels',H+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${n+1}" Type="${R}/styles" Target="styles.xml"/><Relationship Id="rId${n+2}" Type="${R}/sharedStrings" Target="sharedStrings.xml"/></Relationships>`],
     ['xl/sharedStrings.xml',H+`<sst ${ns} count="${sst.length}" uniqueCount="${sst.length}">${sst.map(t=>`<si>${t}</si>`).join('')}</sst>`],
     ['xl/styles.xml',styles]
@@ -3586,16 +3592,16 @@ function gsPZRuns(x){
 }
 /* název rizika: tučně; případný dopad na jiný milník; prázdný řádek; řádka pravděpodobnost / závažnost */
 const gsRiskName=(x,pre,dopad)=>gsRich([{t:'⚠ '+pre+x.r.t,b:1}].concat(dopad?[{t:'\n'+dopad,b:0,i:1,sz:9,fc:'#B3261E'}]:[],[{t:'\n\n',b:0,sz:6}],gsPZRuns(x)));
-function gsRiskLegend(out,withLevel){
+function gsRiskLegend(push,withLevel){
   if(withLevel){
-    const lg=(chip,txt)=>out.push({cells:[{v:chip[0],s:{bd:1,bg:chip[1],fc:chip[2],b:1,h:'center'}},{v:txt,s:{fc:'#5c6473',sz:9}}],h:16});
+    const lg=(chip,txt)=>push({v:chip[0],s:{bd:1,bg:chip[1],fc:chip[2],b:1,h:'center'}},{v:txt,s:{fc:'#5c6473',sz:9}});
     lg(['6–9',GS_LVC[3].bg,GS_LVC[3].fc],'Úroveň rizika (sloupec Úroveň) = pravděpodobnost × závažnost, každá 1–3: vysoká úroveň (6–9)');
     lg(['3–4',GS_LVC[2].bg,GS_LVC[2].fc],'střední úroveň (3–4)');
     lg(['1–2',GS_LVC[1].bg,GS_LVC[1].fc],'nízká úroveň (1–2)');
   }
   const d=(n,c)=>[{t:'●'.repeat(n),b:1,sz:10,fc:c},{t:'○'.repeat(3-n),b:0,sz:10,fc:'#B0B6C3'}], g={sz:9,b:0,fc:'#5c6473'};
   const lr=gsRich([Object.assign({t:'Pravděpodobnost a závažnost v popisu rizika: '},g)].concat(d(3,GS_PZC[3]),[Object.assign({t:' vysoká   ·   '},g)],d(2,GS_PZC[2]),[Object.assign({t:' střední   ·   '},g)],d(1,GS_PZC[1]),[Object.assign({t:' nízká'},g)]));
-  out.push({cells:[{v:'',s:{}},Object.assign({s:{fc:'#5c6473',sz:9}},lr)],h:16});
+  push({v:'',s:{}},Object.assign({s:{fc:'#5c6473',sz:9}},lr));
 }
 /* list „Gantt pro vedení“: jen souhrnné procesy; nad každým jeho milníky (jedno datum), pod ním rizika a rizika přejatá z jiných milníků; bez detailních procesů */
 function gsLeadSheet(M,RK,hs,HB,detail){
@@ -3669,9 +3675,12 @@ function gsLeadSheet(M,RK,hs,HB,detail){
   });
   if(M.other.length){sep('Milníky bez souhrnného procesu');M.other.slice().sort(byDate).forEach(m=>{msRow(m,'#9aa1b5');impRows(m)})}
   const free=RK.filter(x=>!x.row); if(free.length){sep('Rizika bez navázání na milník');free.forEach(x=>riskRow(x,null,''))}
-  out.push({cells:[{v:'',s:{}},{v:'Sytý pruh vlevo = milník (◆ = jedno datum, datum dokončení; číslo a název jsou v časové ose); světlejší pruh = souhrnný proces (od začátku nejdřívějšího po konec nejpozdějšího ze zahrnutých procesů). Pod ním jsou rizika; ↳ = riziko z jiného procesu, které má dopad i na tento milník (stejné od–do jako u původního rizika). '+(detail?'Zahrnuté procesy, stav a opatření jsou ve sloupcích vpravo.':'Detailní procesy jsou na listu „Gantt detailní“.')+'',s:{fc:'#5c6473',sz:9}}],h:18});
-  if(RK.length)gsRiskLegend(out,!!detail);
-  if(RK.length)out.push({cells:[{v:'',s:Object.assign({bd:1},gsHatch('#9aa1b5'))},{v:'Šrafované pole „čas na mitigaci rizika“ = čas na řešení rizika, pokud nastane. Je součástí procesu: leží uvnitř něj a končí společně s ním i s milníkem. Barva šraf odpovídá souhrnnému procesu.',s:{fc:'#5c6473',sz:9}}],h:18});
+  /* poznámky a legenda: sloučené přes šířku tabulky a zalomené — dlouhý text by jinak natahoval tiskovou oblast a zmenšil tisk na A3 */
+  const lastCol=pmXlsxCol(nT+NM-1), totW=widths.reduce((a,b)=>a+b,0)-widths[0]+NM*MW;
+  const push=(first,second)=>{const r=out.length+1; H.merges.push('B'+r+':'+lastCol+r); out.push({cells:[first,second],h:Math.max(16,12.5*lines(second.v,totW*1.15)+4)})};
+  push({v:'',s:{}},{v:'Sytý pruh vlevo = milník (◆ = jedno datum, datum dokončení; číslo a název jsou v časové ose); světlejší pruh = souhrnný proces (od začátku nejdřívějšího po konec nejpozdějšího ze zahrnutých procesů). Pod ním jsou rizika; ↳ = riziko z jiného procesu, které má dopad i na tento milník (stejné od–do jako u původního rizika). '+(detail?'Zahrnuté procesy, stav a opatření jsou ve sloupcích vpravo.':'Detailní procesy jsou na listu „Gantt detailní“.')+'',s:{fc:'#5c6473',sz:9,wrap:1}});
+  if(RK.length)gsRiskLegend(push,!!detail);
+  if(RK.length)push({v:'',s:Object.assign({bd:1},gsHatch('#9aa1b5'))},{v:'Šrafované pole „čas na mitigaci rizika“ = čas na řešení rizika, pokud nastane. Je součástí procesu: leží uvnitř něj a končí společně s ním i s milníkem. Barva šraf odpovídá souhrnnému procesu.',s:{fc:'#5c6473',sz:9,wrap:1}});
   return {name:detail?'Gantt detailní':'Gantt pro vedení',cols:widths.concat(months.map(()=>MW)),rows:out,merges:H.merges,freeze:{x:2,y:2}};
 }
 /* Gantt pro vedení do Excelu: list 1 = Gantt pro vedení (milníky + rizika), list 2 = Gantt detailní (souhrnné procesy s milníky a riziky), dále milníky, rizika a složení souhrnných procesů */
