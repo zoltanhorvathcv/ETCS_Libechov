@@ -1425,7 +1425,7 @@ body.pm-ribdrag{cursor:row-resize;user-select:none}
       </select>
     </div>
     <div class="edit-hint">✎ Editační režim je zapnutý — u karet klikněte na tužku pro úpravu, nebo přidejte novou položku pomocí ＋ v hlavičce sloupce.</div>
-    <div class="add-row"><button class="add-btn" onclick="openEditor('milestone')">＋ Nový milník</button><button class="btn ghost sm" id="gs-open" title="Gantt pro vedení\nSestavíte souhrnné procesy z několika procesů procesní mapy, připojíte k nim milníky a výsledek uložíte jako Ganttův diagram do Excelu — srozumitelný pro vedení." onclick="gsOpen()">📊 Gantt pro vedení</button><button class="btn ghost sm ed-only" id="ev-sample" style="color:var(--blocked)" title="Smaže vzorové důkazy, které aplikace obsahovala od začátku. Před smazáním se zeptám." onclick="regDeleteSample('evidence')">🗑 Smazat vzorové důkazy</button><button class="btn ghost sm ed-only" id="tk-sample" style="color:var(--blocked)" title="Smaže vzorové úkoly T-01 až T-05, které aplikace obsahovala od začátku. Před smazáním se zeptám." onclick="regDeleteSample('task')">🗑 Smazat vzorové úkoly</button><span id="ms-actions" style="display:contents"></span></div>
+    <div class="add-row"><button class="add-btn" onclick="openEditor('milestone')">＋ Nový milník</button><button class="btn ghost sm" id="gs-open" title="Gantt pro vedení\nSestavíte souhrnné procesy z několika procesů procesní mapy, připojíte k nim milníky a výsledek uložíte jako Ganttův diagram do Excelu — srozumitelný pro vedení." onclick="gsOpen()">📊 Gantt pro vedení</button><button class="btn ghost sm" id="gs-win" title="Gantt pro vedení a Gantt detailní v samostatném okně prohlížeče (lze přesunout na druhý monitor, zvětšit, vytisknout na A3). Okno se samo obnovuje podle změn v aplikaci." onclick="gsWinOpen()">🗗 Gantt v novém okně</button><button class="btn ghost sm ed-only" id="ev-sample" style="color:var(--blocked)" title="Smaže vzorové důkazy, které aplikace obsahovala od začátku. Před smazáním se zeptám." onclick="regDeleteSample('evidence')">🗑 Smazat vzorové důkazy</button><button class="btn ghost sm ed-only" id="tk-sample" style="color:var(--blocked)" title="Smaže vzorové úkoly T-01 až T-05, které aplikace obsahovala od začátku. Před smazáním se zeptám." onclick="regDeleteSample('task')">🗑 Smazat vzorové úkoly</button><span id="ms-actions" style="display:contents"></span></div>
     <div class="board-filters" id="ms-filters"></div>
     <div class="board" id="board"></div>
   </section>
@@ -3481,7 +3481,7 @@ function gsRender(){
       +(M.risks.length?'<div style="font-size:11px;color:var(--text3);padding-top:6px"><i class="gs-sw gs-rr"></i> šrafa = čas na řešení, pokud riziko nastane (leží uvnitř procesu a končí s ním; barva podle souhrnného procesu, světlejší)</div>':'')+'</div>';
   }
   root.innerHTML=`<h3 style="margin-bottom:4px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">📊 Gantt pro vedení<span style="flex:1"></span>
-      <button class="btn primary sm" onclick="gsXlsx()" title="Excel se dvěma listy: Gantt pro vedení (milníky a rizika) a Gantt detailní (souhrnné procesy)">⬇ Uložit do Excelu</button><button class="btn ghost sm" onclick="gsClose()">✕ Zavřít</button></h3>
+      <button class="btn ghost sm" onclick="gsWinOpen()" title="Otevře Gantt v samostatném okně prohlížeče">🗗 Nové okno</button><button class="btn primary sm" onclick="gsXlsx()" title="Excel se dvěma listy: Gantt pro vedení (milníky a rizika) a Gantt detailní (souhrnné procesy)">⬇ Uložit do Excelu</button><button class="btn ghost sm" onclick="gsClose()">✕ Zavřít</button></h3>
     <div style="overflow:auto;padding-right:4px">
     <div class="gs-intro">Pro vedení nemusí být vidět všechny procesy. Sestavte <b>souhrnné procesy</b> — každý spojí několik procesů procesní mapy a trvá od začátku nejdřívějšího po konec nejpozdějšího z nich. <b>Milník</b> se zobrazí v řádku, který obsahuje proces, na nějž je navázaný. Souhrnné procesy v procesní mapě nejsou, slouží jen pro tento Gantt.${ed?'':' <span class="gs-warn">Pro úpravy zapněte „✎ Úpravy“.</span>'}</div>
     <div class="gs-sec"><h4>Souhrnné procesy <button class="btn ghost sm"${dis} onclick="gsAdd()">＋ Nový souhrnný proces</button>
@@ -3692,6 +3692,87 @@ function gsLeadSheet(M,RK,hs,HB,detail){
   if(RK.length)gsRiskLegend(push,!!detail);
   if(RK.length)push({v:'',s:Object.assign({bd:1},gsHatch('#9aa1b5'))},{v:'Šrafované pole „čas na mitigaci rizika“ = čas na řešení rizika, pokud nastane. Je součástí procesu: leží uvnitř něj a končí společně s ním i s milníkem. Barva šraf odpovídá souhrnnému procesu.',s:{fc:'#5c6473',sz:9,wrap:1}});
   return {name:detail?'Gantt detailní':'Gantt pro vedení',cols:widths.concat(months.map(()=>MW)),rows:out,merges:H.merges,freeze:{x:2,y:2}};
+}
+/* ---- Gantt pro vedení a detailní v samostatném okně prohlížeče ---- */
+var GSW=null;
+/* list (model z gsLeadSheet) → HTML tabulka: stejný obsah a vzhled jako v Excelu */
+function gsSheetHTML(sh){
+  const px=w=>Math.round(w*7+5), colW=sh.cols.map(px), nC=colW.length, fz=sh.freeze||{}, fy=fz.y||0, fx=fz.x||0;
+  const ci=L=>L.split('').reduce((a,c)=>a*26+c.charCodeAt(0)-64,0)-1, skip={}, span={};
+  (sh.merges||[]).forEach(m=>{const k=/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/.exec(m); if(!k)return;
+    const c0=ci(k[1]),r0=+k[2]-1,c1=ci(k[3]),r1=+k[4]-1; span[r0+','+c0]=[r1-r0+1,c1-c0+1];
+    for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++)if(r!==r0||c!==c0)skip[r+','+c]=1});
+  const lx=[0]; colW.forEach((w,i)=>lx.push(lx[i]+w));
+  const rh=sh.rows.map(r=>Math.round((r.h||18)*4/3)), top=[0]; rh.forEach((h,i)=>top.push(top[i]+h));
+  const run=(r,b)=>`<span style="${('b' in r?r.b:b.b)?'font-weight:700;':'font-weight:400;'}${r.i?'font-style:italic;':''}font-size:${Math.round((r.sz||b.sz||10)*4/3)}px;color:${r.fc||b.fc||'#1b2233'}">${esc(r.t)}</span>`;
+  const body=sh.rows.map((row,ri)=>{
+    let tds='';
+    for(let c=0;c<nC;c++){
+      if(skip[ri+','+c])continue;
+      const cell=row.cells[c]||{v:'',s:{}}, st=cell.s||{}, sp=span[ri+','+c]||[1,1];
+      const plain=cell.t==='d'?(cell.v?rkDate(cell.v):''):(cell.v==null?'':String(cell.v));
+      const width=colW.slice(c,c+sp[1]).reduce((a,b)=>a+b,0);
+      const over=!st.wrap&&plain&&sp[1]===1&&plain.length*(st.sz||10)*0.78>width-8;
+      const inner=cell.rich?cell.rich.filter(r=>r.t!=='').map(r=>run(r,st)).join(''):esc(plain);
+      let css=`font-size:${Math.round((st.sz||10)*4/3)}px;color:${st.fc||'#1b2233'};font-weight:${st.b?700:400};text-align:${st.h||'left'};vertical-align:${st.v||'middle'};white-space:${st.wrap?'pre-wrap':'pre'};padding:0 4px 0 ${st.ind?st.ind*9+4:4}px;`;
+      if(st.pat)css+=`background:repeating-linear-gradient(135deg,${st.pfg||st.bg} 0 1.5px,${st.bg} 1.5px 5px);`;
+      else if(st.bg)css+=`background:${st.bg};`;
+      if(st.bd)css+='border-bottom:1px solid #D5DAE3;';
+      const stickyR=ri<fy, stickyC=c<fx;
+      if(stickyR||stickyC){if(!st.bg&&!st.pat)css+='background:#fff;';css+=`position:sticky;${stickyR?'top:'+top[ri]+'px;':''}${stickyC?'left:'+lx[c]+'px;':''}z-index:${stickyR&&stickyC?6:stickyR?5:4};`}
+      else if(over)css+='position:relative;z-index:2;overflow:visible;';
+      const right=st.h==='right';
+      const html=over?`<div class="ov" style="height:${rh[ri]-2}px"><span class="in ${right?'r':'l'}">${inner}</span></div>`:inner;
+      tds+=`<td${sp[0]>1?` rowspan="${sp[0]}"`:''}${sp[1]>1?` colspan="${sp[1]}"`:''} style="${css}">${html}</td>`;
+    }
+    return `<tr style="height:${rh[ri]}px">${tds}</tr>`;
+  }).join('');
+  return `<table style="width:${lx[nC]}px"><colgroup>${colW.map(w=>`<col style="width:${w}px">`).join('')}</colgroup><tbody>${body}</tbody></table>`;
+}
+function gsWinSheets(){
+  const M=gsModel(); if(!M.rows.some(r=>r.start))return null;
+  const HB='#1F2A44', hs=(h,o)=>Object.assign({b:1,fc:'#FFFFFF',bg:HB,h:h||'center',wrap:1},o||{}), RK=GSR.on?gsRiskList(M):[];
+  return [gsLeadSheet(M,RK,hs,HB,false),gsLeadSheet(M,RK,hs,HB,true)];
+}
+/* překreslí obsah okna podle aktuálních dat; zachová posun a vybranou záložku */
+function gsWinFill(w){
+  if(!w||w.closed)return;
+  const sh=gsWinSheets(), wrap=w.document.getElementById('wrap'); if(!wrap)return;
+  const x=w.scrollX,y=w.scrollY, i=w.GSW_TAB||0;
+  if(!sh){wrap.innerHTML='<div style="padding:30px;color:#5c6473;font:14px Arial">Nejdřív v aplikaci vytvořte souhrnný proces a vyberte do něj procesy (Gantt pro vedení → Souhrnné procesy).</div>';return}
+  wrap.innerHTML=gsSheetHTML(sh[i]);
+  [0,1].forEach(k=>{const b=w.document.getElementById('gs-t'+k); if(b)b.classList.toggle('on',k===i)});
+  w.scrollTo(x,y);
+}
+function gsWinOpen(){
+  if(GSW&&!GSW.closed){GSW.focus();gsWinFill(GSW);return}
+  const w=window.open('','gs-gantt-window','popup=yes,width=1500,height=900,resizable=yes,scrollbars=yes');
+  if(!w){toast('Prohlížeč zablokoval nové okno — povolte pro tuto stránku vyskakovací okna a zkuste to znovu');return}
+  GSW=w; w.GSW_TAB=0;
+  w.document.open();
+  w.document.write(`<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gantt — milníky a rizika</title><style>
+    body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#fff;color:#1b2233}
+    .bar{position:sticky;top:0;z-index:20;display:flex;gap:8px;align-items:center;padding:8px 14px;background:#1F2A44;color:#fff;font-size:13px}
+    .bar b{margin-right:10px}.bar button{font:12px Arial;padding:6px 11px;border-radius:6px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;cursor:pointer}
+    .bar button:hover{background:rgba(255,255,255,.12)}.bar button.on{background:#fff;color:#1F2A44;font-weight:700}.sp{flex:1}
+    #wrap{padding:0 0 30px;zoom:1}table{border-collapse:collapse;table-layout:fixed;font-family:Arial,Helvetica,sans-serif}td{overflow:hidden;box-sizing:border-box}
+    .ov{position:relative}.ov .in{position:absolute;top:50%;transform:translateY(-50%);white-space:pre}.ov .in.l{left:0}.ov .in.r{right:0}
+    @media print{.bar{display:none}@page{size:A3 landscape;margin:8mm}td{position:static!important}}
+  </style></head><body><div class="bar"><b>Gantt — milníky a rizika</b>
+    <button id="gs-t0" onclick="gsTab(0)">Gantt pro vedení</button><button id="gs-t1" onclick="gsTab(1)">Gantt detailní</button><span class="sp"></span>
+    <button onclick="gsZoom(-1)" title="Zmenšit">−</button><span id="gs-z">100 %</span><button onclick="gsZoom(1)" title="Zvětšit">+</button><button onclick="gsFit()" title="Přizpůsobit šířce okna">↔ Na šířku okna</button>
+    <button onclick="gsRefresh()" title="Načíst aktuální data z aplikace">↻ Obnovit</button><button onclick="gsExcel()">⬇ Excel</button><button onclick="gsPrint()" title="Tisk na A3 na šířku">🖨 Tisk A3</button></div>
+    <div id="wrap"></div></body></html>`);
+  w.document.close();
+  w.gsTab=i=>{w.GSW_TAB=i;gsWinFill(w);w.gsFit()};
+  w.gsRefresh=()=>gsWinFill(w); w.gsExcel=()=>gsXlsx();
+  let z=100; const setZ=v=>{z=Math.max(30,Math.min(200,v));w.document.getElementById('wrap').style.zoom=z/100;w.document.getElementById('gs-z').textContent=z+' %'};
+  w.gsZoom=d=>setZ(z+d*10);
+  w.gsFit=()=>{const t=w.document.querySelector('table'); if(t)setZ(Math.floor((w.innerWidth-4)/t.scrollWidth*100))};
+  w.gsPrint=()=>{const t=w.document.querySelector('table'),wr=w.document.getElementById('wrap'),zz=wr.style.zoom;
+    if(t)wr.style.zoom=Math.min(1,1500/t.scrollWidth);w.print();wr.style.zoom=zz};
+  w.addEventListener('beforeunload',()=>{if(GSW===w)GSW=null});
+  gsWinFill(w); w.gsFit();
 }
 /* Gantt pro vedení do Excelu: list 1 = Gantt pro vedení (milníky + rizika), list 2 = Gantt detailní (souhrnné procesy s milníky a riziky), dále milníky, rizika a složení souhrnných procesů */
 function gsXlsx(){
@@ -4139,6 +4220,7 @@ function renderAll(){
   renderTimeline(); renderBoard(); renderMeetings(); renderIssues(); renderDecisions(); renderRisks();
   renderFeeds(); renderRiskCompact(); syncCounts(); buildWave();
   if(typeof renderPMap==='function')renderPMap();
+  if(GSW&&!GSW.closed)gsWinFill(GSW);
   if(document.body.classList.contains('in-app')){const p=$('#tlp');if(p)p.style.width=TODAY_POS+'%';const b=$('#kpi-bar');if(b)b.style.width=project.progress+'%';}
 }
 
