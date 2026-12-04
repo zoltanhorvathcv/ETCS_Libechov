@@ -151,6 +151,7 @@ body.in-app .app{display:grid}
 #sync-badge:hover::after,#sync-badge:focus-visible::after{content:attr(data-stat);position:absolute;top:calc(100% + 10px);right:0;width:340px;
   white-space:pre-line;font:400 12px/1.5 var(--sans,Inter,system-ui,sans-serif);color:var(--text,#e7ecf3);background:var(--panel,#161b23);
   border:1px solid var(--border);border-radius:10px;padding:10px 12px;box-shadow:0 12px 32px rgba(0,0,0,.45);z-index:200;text-align:left}
+.ed-hint{font-size:11.5px;line-height:1.45;color:var(--text3);margin-top:6px;min-height:1em}
 .pm-i{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;margin-left:5px;border:1.2px solid var(--text3);
   border-radius:50%;font:italic 700 9px/1 Georgia,'Times New Roman',serif;text-transform:none;letter-spacing:0;color:var(--text3);cursor:help;vertical-align:1px;user-select:none}
 .pm-i:hover,.pm-i:focus-visible{color:var(--accent);border-color:var(--accent);outline:none}
@@ -4007,9 +4008,9 @@ const SCHEMAS={
  question:{title:'Otázka',entity:'question',arr:()=>questions,idf:'id',prefix:'Q-',fields:[
    {k:'id',l:'ID',t:'text'},{k:'q',l:'Otázka',t:'textarea',full:1},
    {k:'why',l:'Proč na tom záleží',t:'textarea',full:1},
-   {k:'owner',l:'Vlastník',t:'select',opts:OWNER_OPTS},{k:'status',l:'Stav',t:'select',opts:ST_OPTS},
-   {k:'due',l:'Termín',t:'date'},{k:'prio',l:'Priorita',t:'select',opts:PRIO_OPTS},
-   {k:'ms',l:'Blokuje milník',t:'select',opts:MS_OPTS},{k:'conf',l:'Jistota %',t:'number'},
+   {k:'owner',l:'Vlastník',t:'select',opts:OWNER_OPTS},{k:'status',l:'Stav',t:'select',opts:ST_OPTS,hint:{idle:'Nezahájeno – nikdo na otázce zatím nepracuje.',track:'Probíhá podle plánu – řeší se a odpověď se stihne do termínu.',risk:'Ohroženo – hrozí, že se do termínu neodpoví (chybí podklad nebo člověk). Zatím nic neblokuje.',blocked:'Blokováno – odpověď nelze získat, dokud se nevyřeší jiná věc. Blokuje navázaný milník.',replanned:'Přeplánováno – změnil se termín nebo způsob řešení; zapište nový termín.',done:'Dokončeno – odpověď je potvrzená a zapsaná, otázka je uzavřená.'}},
+   {k:'due',l:'Termín',t:'date'},{k:'prio',l:'Priorita',t:'select',opts:PRIO_OPTS,hint:{p1:'Kritická – bez odpovědi se zastaví milník nebo další práce. Řešit do týdne.',p2:'Vysoká – ovlivní termín, rozsah nebo rozpočet. Řešit do dalšího jednání.',p3:'Běžná – upřesnění bez dopadu na termíny.'}},
+   {k:'ms',l:'Blokuje milník',t:'select',opts:MS_OPTS},{k:'conf',l:'Jistota %',t:'number',hint:v=>{v=+v;return v<=30?'0–30 %: domněnka, zatím bez opory.':v<=70?'40–70 %: předběžná odpověď, podložená jen částečně.':'80–100 %: potvrzeno důkazem nebo schváleno.'}},
    {k:'evidence',l:'Potřebné důkazy',t:'text',full:1},{k:'answer',l:'Aktuální odpověď',t:'textarea',full:1}]},
  decision:{title:'Rozhodnutí',entity:'decision',arr:()=>decisions,idf:'id',prefix:'D-',fields:[
    {k:'id',l:'ID',t:'text'},{k:'t',l:'Rozhodnutí',t:'textarea',full:1},
@@ -4164,12 +4165,19 @@ function fieldHTML(f,o){
   else if(f.t==='select'){
     const opts=typeof f.opts==='function'?f.opts():f.opts;
     const extra=f.people?`<option value="${NEW_PERSON}">＋ Nová osoba…</option>`:'';
-    const attrs=f.people?` data-prev="${esc(v)}" onchange="edPersonPick(this)"`:(f.on?` onchange="${f.on}"`:'');
+    const onc=[f.on,f.hint?`edHintUpd('${f.k}')`:''].filter(Boolean).join(';');
+    const attrs=f.people?` data-prev="${esc(v)}" onchange="edPersonPick(this)"`:(onc?` onchange="${onc}"`:'');
     input=`<select id="${id}"${attrs}>${opts.map(([val,lab])=>`<option value="${esc(val)}" ${String(val)===String(v)?'selected':''}>${esc(lab)}</option>`).join('')}${extra}</select>`;
   }
   else{const mm=f.t==='date'&&f.min?` min="${f.min}" max="${f.max}"`:'';
-    input=`<input id="${id}" type="${f.t==='number'?'number':f.t==='date'?'date':'text'}" value="${esc(v)}"${mm}${f.ro?' readonly style="opacity:.7"':''}>`;}
-  return `<div class="${cls}"><label>${f.l}${(edCtx&&PM_HELP[edCtx.key+'.'+f.k])?pmI(edCtx.key+'.'+f.k):''}</label>${input}</div>`;
+    input=`<input id="${id}" type="${f.t==='number'?'number':f.t==='date'?'date':'text'}" value="${esc(v)}"${mm}${f.ro?' readonly style="opacity:.7"':''}${f.hint?` oninput="edHintUpd('${f.k}')"`:''}>`;}
+  return `<div class="${cls}"><label>${f.l}${(edCtx&&PM_HELP[edCtx.key+'.'+f.k])?pmI(edCtx.key+'.'+f.k):''}</label>${input}${f.hint?`<div class="ed-hint" id="edh-${f.k}">${esc(edHintOf(f,v))}</div>`:''}</div>`;
+}
+/* krátká nápověda pod polem podle zvolené hodnoty (f.hint = objekt hodnota → text, nebo funkce) */
+function edHintOf(f,v){return typeof f.hint==='function'?f.hint(v):((f.hint||{})[v]||'')}
+function edHintUpd(k){
+  const f=edCtx&&SCHEMAS[edCtx.key].fields.find(x=>x.k===k), el=document.getElementById('edf-'+k), h=document.getElementById('edh-'+k);
+  if(f&&el&&h)h.textContent=edHintOf(f,el.value);
 }
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function saveEditor(){
@@ -10838,6 +10846,14 @@ const PM_HELP={
  'mex.roots':'Jen hlavní procesy\nVýstup bez podprocesů — přehled na úrovni fází.\nDopad: výstup je přehlednější, podprocesy v něm nejsou. Platí jen pro „Jeden velký list“.',
  'mex.outputs':'Výstupy\nVypíše výstupy, které procesy fáze tvoří nebo používají: číslo, název, druh a gestor, tvůrci (★ hlavní), spotřebitelé, datum a stav. Datum výstupu je konec jeho nejpozdějšího tvůrce.',
  'mex.tasks':'Úkoly odpovědnosti\nVypíše úkoly zadané u procesů: gestor nebo spolugestor s jeho rolemi, název úkolu, řešitelé s rolemi, termín od–do a stav, seřazené podle kroků a podle pořadí, které jste úkolům nastavili.\nDopad: u „Jeden velký list“ přibude samostatná stránka s úkoly, u dělení po fázích se tabulka přidá pod schéma a zmenší jeho měřítko. Výchozí stav je vypnuto.',
+ /* --- otázka --- */
+ 'question.status':'Stav otázky\nNezahájeno – nikdo na ní zatím nepracuje. Probíhá podle plánu – řeší se a odpověď se stihne do termínu. Ohroženo – hrozí, že se do termínu neodpoví (chybí podklad nebo člověk), zatím nic neblokuje. Blokováno – odpověď nelze získat, dokud se nevyřeší jiná věc. Přeplánováno – změnil se termín nebo způsob řešení. Dokončeno – odpověď je potvrzená a zapsaná.\nDopad: otázka, která není dokončená a má vyplněný milník v poli „Blokuje milník“, se počítá mezi blokující otázky tohoto milníku. Po dokončení se přestane počítat.',
+ 'question.prio':'Priorita otázky\nKritická – bez odpovědi se zastaví milník nebo další práce (řešit do týdne). Vysoká – ovlivní termín, rozsah nebo rozpočet (řešit do dalšího jednání). Běžná – upřesnění bez dopadu na termíny.\nDopad: podle priority (a pak podle termínu) se řadí otázky a vybírá se ta, která se ukáže na nástěnce jako nejpalčivější. Priorita je také barevný štítek u otázky.',
+ 'question.due':'Termín\nDo kdy má být otázka zodpovězena.\nDopad: otázka po termínu, která není dokončená, se zvýrazní červeně.',
+ 'question.ms':'Blokuje milník\nMilník, který nelze splnit, dokud na otázku není odpověď.\nDopad: otázka se započítá do blokujících otázek tohoto milníku (nástěnka, milníková nástěnka).',
+ 'question.conf':'Jistota odpovědi\nJak spolehlivá je dosavadní odpověď, v procentech. 0–30 % je domněnka, 40–70 % předběžná odpověď podložená jen částečně, 80–100 % potvrzeno důkazem nebo schváleno.\nDopad: ukazuje se jako pruh u otázky. Při uzavření otázky tlačítkem „Vyřešeno“ se nastaví na 90 %.',
+ 'question.evidence':'Potřebné důkazy\nCo je třeba doložit, aby šla otázka uzavřít – stanovisko, dokument, data nebo rozhodnutí. Více položek oddělte středníkem.\nDopad: jen informativní. Na nástěnce se u otázky ukazuje první z nich.',
+ 'question.answer':'Aktuální odpověď\nNejlepší dosavadní odpověď, i předběžná – nejlépe s datem a zdrojem. Po uzavření otázky je to konečná odpověď.\nDopad: jen informativní, ukazuje se v logu otázek.',
  'mex.links':'Seznam vazeb\nPod schématem se vypíšou vazby vedoucí mimo fázi, včetně předmětu a popisu.\nDopad: přibude samostatný list nebo blok s tabulkou vazeb.'
 };
 /* Tlačítka podle id nebo volané funkce (a prvního argumentu) */
