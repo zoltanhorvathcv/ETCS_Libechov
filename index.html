@@ -2740,6 +2740,7 @@ function mtgAdd(mk,key){
   const m=meetByKey(mk); if(!m)return;
   const ms=msOf(m), pre={mtgSrc:mk};
   if(key!=='task'){pre.ms=ms[0]||'';pre.mss=ms.slice()}
+  if(key==='question')pre.mtg=[mk];   // otázka, která vznikla na jednání, je i v jeho programu
   if(key==='decision'){pre.src='Jednání: '+(m.t||'')+(m.date?' ('+rkDate(m.date)+')':'');pre.date=m.date||''}
   openEditor(key,null,pre);
 }
@@ -2803,6 +2804,8 @@ function mtgQPick(mk){
     });
 }
 function renderMeetings(){
+  /* otázky založené z karty jednání dřív do programu nepřibyly — doplní se */
+  questions.forEach(q=>{if(q.mtgSrc&&!(q.mtg||[]).includes(q.mtgSrc)&&meetByKey(q.mtgSrc)){q.mtg=(q.mtg||[]).concat(q.mtgSrc);persist('question',q,questions.indexOf(q))}});
   $('#meetings').innerHTML=meetings.map(m=>`
     <div class="card meet" style="position:relative">${edDot('meeting',m.uid||m.t)}
       <div class="m-top">
