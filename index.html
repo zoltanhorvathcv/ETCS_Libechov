@@ -156,6 +156,8 @@ body.in-app .app{display:grid}
 .m-prog-row{display:flex;gap:9px;align-items:center;font-size:12.5px}.m-prog-row .t{flex:1;min-width:0}
 .m-prog-row .x{background:none;border:0;color:var(--text3);cursor:pointer;padding:0 4px}.m-prog-none{font-size:12px;color:var(--text3)}
 .m-prog .btn{justify-self:start}
+.m-min{font-size:12.5px;line-height:1.55;color:var(--text2);white-space:pre-wrap;max-height:220px;overflow:auto}
+.m-btns{display:flex;flex-wrap:wrap;gap:6px}
 .chips-host{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:34px}
 .ed-hint{font-size:11.5px;line-height:1.45;color:var(--text3);margin-top:6px;min-height:1em}
 .pm-i{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;margin-left:5px;border:1.2px solid var(--text3);
@@ -2710,6 +2712,66 @@ function resolveQ(id){const q=questions.find(x=>x.id===id);q.status='done';q.con
   syncCounts();renderBoard();renderIssues();renderFeeds();toast(`${id} označena jako vyřešená`)}
 
 /* ================= MEETINGS ================= */
+/* ---- zápis z jednání: text, rychlé zakládání položek se zdrojem jednání, uzavírání otázek ---- */
+function mtgItems(m){
+  const k=meetKey(m);
+  return {dec:decisions.filter(x=>x.mtgSrc===k),tk:tasks.filter(x=>x.mtgSrc===k),rk:risks.filter(x=>x.mtgSrc===k),
+    qn:questions.filter(x=>x.mtgSrc===k),qd:questions.filter(x=>x.mtgDone===k)};
+}
+/* změna klíče jednání (přidělení uid při prvním uložení) — přepíše všechny odkazy */
+function mtgRekey(a,b){
+  questions.forEach(q=>{let ch=false;
+    if((q.mtg||[]).includes(a)){q.mtg=q.mtg.map(x=>x===a?b:x);ch=true}
+    if(q.mtgSrc===a){q.mtgSrc=b;ch=true} if(q.mtgDone===a){q.mtgDone=b;ch=true}
+    if(ch)persist('question',q,questions.indexOf(q))});
+  [[decisions,'decision'],[tasks,'task'],[risks,'risk']].forEach(([arr,ent])=>arr.forEach(x=>{if(x.mtgSrc===a){x.mtgSrc=b;persist(ent,x,arr.indexOf(x))}}));
+}
+function mtgMinHTML(m){
+  const it=mtgItems(m), k=JSON.stringify(meetKey(m)), row=(id,t,lab)=>`<div class="m-prog-row"><span class="tag">${esc(id)}</span><span class="t">${esc(t)}</span><span class="tag">${lab}</span></div>`;
+  const list=it.dec.map(x=>row(x.id,x.t,'rozhodnutí')).concat(it.tk.map(x=>row(x.id,x.t,'úkol')),it.rk.map(x=>row(x.id,x.t,'riziko')),
+    it.qn.map(x=>row(x.id,x.q,'nová otázka')),it.qd.map(x=>row(x.id,(x.status==='done'?'uzavřena: ':'doplněno: ')+(x.answer||x.q),'otázka'))).join('');
+  const btn=(label,call)=>`<button class="btn ghost sm ed-only" onclick='${call}'>${label}</button>`;
+  return `<div class="m-prog"><div class="m-prog-h">Zápis z jednání${m.minClosed?' — uzavřen':''}</div>
+    ${m.minutes?`<div class="m-min">${esc(m.minutes)}</div>`:'<div class="m-prog-none">Zápis zatím není napsaný.</div>'}
+    <div class="m-btns">${btn('✎ Zápis',`mtgMinOpen(${k})`)}${btn('＋ Rozhodnutí',`mtgAdd(${k},"decision")`)}${btn('＋ Úkol',`mtgAdd(${k},"task")`)}${btn('＋ Riziko',`mtgAdd(${k},"risk")`)}${btn('＋ Nová otázka',`mtgAdd(${k},"question")`)}${btn('✔ Uzavřít otázku',`mtgQClose(${k})`)}${m.minClosed?btn('↺ Znovu otevřít zápis',`mtgMinToggle(${k},false)`):btn('✔ Uzavřít zápis',`mtgMinToggle(${k},true)`)}</div>
+    <div class="m-prog-h" style="margin-top:6px">Co z jednání vzniklo (${it.dec.length+it.tk.length+it.rk.length+it.qn.length+it.qd.length})</div>${list||'<div class="m-prog-none">Zatím nic. Položky zakládejte tlačítky výše — ponesou odkaz na toto jednání.</div>'}</div>`;
+}
+function mtgAdd(mk,key){
+  const m=meetByKey(mk); if(!m)return;
+  const ms=msOf(m), pre={mtgSrc:mk};
+  if(key!=='task'){pre.ms=ms[0]||'';pre.mss=ms.slice()}
+  if(key==='decision'){pre.src='Jednání: '+(m.t||'')+(m.date?' ('+rkDate(m.date)+')':'');pre.date=m.date||''}
+  openEditor(key,null,pre);
+}
+function mtgMinOpen(mk){
+  const m=meetByKey(mk); if(!m)return;
+  pmAsk('Zápis z jednání: '+(m.t||''),`<textarea id="mn-text" style="width:100%;min-height:260px">${esc(m.minutes||'')}</textarea>
+    <div class="pm-hint" style="margin-top:6px">Volný text — průběh, závěry, kdo co řekl. Rozhodnutí, úkoly, rizika a nové otázky založte tlačítky v kartě jednání, aby nesly odkaz na toto jednání.</div>`,
+    'Uložit zápis',()=>{m.minutes=document.getElementById('mn-text').value.trim();persist('meeting',m,meetings.indexOf(m));renderAll();toast('Zápis uložen')});
+}
+function mtgMinToggle(mk,close){
+  const m=meetByKey(mk); if(!m)return;
+  const apply=()=>{m.minClosed=close;if(close)m.planned=false;persist('meeting',m,meetings.indexOf(m));renderAll()};
+  if(!close){apply();return}
+  const it=mtgItems(m);
+  pmAsk('Uzavřít zápis z jednání?',`Z jednání <b>${esc(m.t||'')}</b> vzniklo — rozhodnutí: <b>${it.dec.length}</b>, úkoly: <b>${it.tk.length}</b>, rizika: <b>${it.rk.length}</b>, nové otázky: <b>${it.qn.length}</b>. Výsledek je zapsaný u otázek: <b>${it.qd.length}</b>.<br><br>Jednání se označí jako proběhlé a přestane být plánované (kosočtverec na roadmapě zmizí).`,'Uzavřít zápis',apply);
+}
+function mtgQClose(mk){
+  const m=meetByKey(mk); if(!m)return;
+  const qs=questions.filter(q=>(q.mtg||[]).includes(mk));
+  if(!qs.length){toast('Na program tohoto jednání nejsou zařazené žádné otázky');return}
+  pmAsk('Výsledek otázky z jednání',`<label>Otázka</label><select id="mq-q" onchange="mtgQFill()" style="width:100%">${qs.map(q=>`<option value="${esc(q.id)}">${esc(q.id+' · '+q.q)}</option>`).join('')}</select>
+    <label style="margin-top:10px">Odpověď / výsledek jednání</label><textarea id="mq-a" style="width:100%;min-height:110px"></textarea>
+    <div style="display:flex;gap:12px;margin-top:10px"><div style="flex:1"><label>Stav po jednání</label><select id="mq-s" style="width:100%">${ST_OPTS.map(([v,t])=>`<option value="${v}" ${v==='done'?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
+    <div style="width:110px"><label>Jistota %</label><input id="mq-c" type="number" min="0" max="100" value="90" style="width:100%"></div></div>`,
+    'Uložit výsledek',()=>{
+      const q=questions.find(x=>x.id===document.getElementById('mq-q').value); if(!q)return;
+      q.answer=document.getElementById('mq-a').value.trim()||q.answer||''; q.status=document.getElementById('mq-s').value; q.conf=Math.max(0,Math.min(100,+document.getElementById('mq-c').value||0));
+      q.mtgDone=mk; persist('question',q,questions.indexOf(q)); renderAll(); toast('Výsledek otázky '+q.id+' zapsán');
+    });
+  mtgQFill();
+}
+function mtgQFill(){const q=questions.find(x=>x.id===document.getElementById('mq-q').value);if(q)document.getElementById('mq-a').value=q.answer||''}
 /* ---- program jednání: otázky zařazené na jednání ---- */
 function mtgQs(m){const k=meetKey(m);return questions.filter(q=>(q.mtg||[]).includes(k))}
 function mtgProgHTML(m){
@@ -2746,12 +2808,14 @@ function renderMeetings(){
       <div class="m-top">
         <div class="m-date">${m.mon}<b>${m.day}</b></div>
         <div><h3>${m.t}</h3><div class="m-purpose">${m.purpose} · navázáno na ${msShow(m)||'—'}</div></div>
-        ${m.planned?'<span class="chip idle" style="margin-left:auto">Plánováno</span>':''}
+        ${m.minClosed?'<span class="chip ok" style="margin-left:auto"><span class="dot"></span>Zápis uzavřen</span>':m.planned?'<span class="chip idle" style="margin-left:auto">Plánováno</span>':''}
       </div>
       <p>${m.sum}</p>
-      <div class="m-stats"><span><b>${m.dec}</b> rozhodnutí</span><span><b>${m.q}</b> otázky</span><span><b>${m.tasks}</b> úkoly</span>
+      <div class="m-stats">${(()=>{const it=mtgItems(m),n=it.dec.length+it.tk.length+it.qn.length+it.rk.length,c=(a,b)=>n?a:b;
+        return `<span><b>${c(it.dec.length,m.dec)}</b> rozhodnutí</span><span><b>${c(it.qn.length,m.q)}</b> otázky</span><span><b>${c(it.tk.length,m.tasks)}</b> úkoly</span>`+(it.rk.length?`<span><b>${it.rk.length}</b> rizika</span>`:'')})()}
         <span style="margin-left:auto" class="avatars">${(m.parts||[]).map(av).join('')}</span></div>
       ${mtgProgHTML(m)}
+      ${mtgMinHTML(m)}
       <div class="m-foot">
         ${m.transcript?`<button class="btn ghost sm" onclick="go('ai');loadSample()">✦ Znovu spustit extrakci</button><span class="tag">přepis přiložen</span>`:`<button class="btn ghost sm" onclick="go('ai')">＋ Přiložit přepis</button>`}
       </div>
@@ -4094,11 +4158,11 @@ function nextId(key){
   return sc.prefix+(sc.prefix==='M'?n:String(n).padStart(2,'0'));
 }
 let edCtx=null;
-function openEditor(key,id){
+function openEditor(key,id,pre){
   const sc=SCHEMAS[key]; const isNew=(key!=='project')&&!id;
   let obj;
   if(key==='project')obj=Object.assign({},project);
-  else if(isNew)obj=Object.assign({},NEW_DEFAULT[key]||{},{id:nextId(key)});
+  else if(isNew)obj=Object.assign({},NEW_DEFAULT[key]||{},{id:nextId(key)},pre||{});
   else obj=Object.assign({},sc.arr().find(o=>String(o[sc.idf]||o.id||o.t||o.name)===String(id)));
   edCtx={key,id,isNew,ref:key==='project'?null:(isNew?null:sc.arr().find(o=>String(o[sc.idf]||o.id||o.t||o.name)===String(id)))};
   edCtx.obj=obj;
@@ -4285,7 +4349,7 @@ function saveEditor(){
     const arr=sc.arr();
     if(edCtx.key==='meeting'&&o.date){const d=new Date(o.date);o.day=String(d.getDate()).padStart(2,'0');o.mon=monCz[d.getMonth()];}
     if(edCtx.key==='meeting'&&edCtx.ref){const ok0=meetKey(edCtx.ref); if(!o.uid)o.uid='u'+Date.now();
-      if(ok0!==meetKey(o))questions.forEach(q=>{if((q.mtg||[]).includes(ok0)){q.mtg=q.mtg.map(x=>x===ok0?meetKey(o):x);persist('question',q,questions.indexOf(q))}})}
+      if(ok0!==meetKey(o))mtgRekey(ok0,meetKey(o))}
     if((edCtx.key==='meeting'||edCtx.key==='evidence')&&!o.uid)o.uid='u'+Date.now();
     if(edCtx.key==='concept'&&o.src){
       concepts.forEach(c=>{if(c.id!==o.id&&c.src){c.src=false;persist('concept',c,concepts.indexOf(c))}});
