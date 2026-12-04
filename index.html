@@ -153,7 +153,7 @@ body.in-app .app{display:grid}
   border:1px solid var(--border);border-radius:10px;padding:10px 12px;box-shadow:0 12px 32px rgba(0,0,0,.45);z-index:200;text-align:left}
 .m-prog{margin:12px 0 4px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;display:grid;gap:7px}
 .m-prog-h{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text3)}
-.m-prog-row{display:flex;gap:9px;align-items:center;font-size:12.5px}.m-prog-row .t{flex:1;min-width:0}
+.m-prog-row{display:flex;gap:6px 9px;align-items:center;flex-wrap:wrap;font-size:12.5px}.m-prog-row .t{flex:1 1 180px;min-width:0}
 .m-prog-row .x{background:none;border:0;color:var(--text3);cursor:pointer;padding:0 4px}.m-prog-none{font-size:12px;color:var(--text3)}
 .m-prog .btn{justify-self:start}
 .m-min{font-size:12.5px;line-height:1.55;color:var(--text2);white-space:pre-wrap;max-height:220px;overflow:auto}
@@ -2829,7 +2829,7 @@ function renderIssues(){
     <div class="card" style="padding:20px 22px;margin-bottom:12px;position:relative">${edDot('question',q.id)}
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:9px">
         <span class="tag">${q.id}</span>${chip(q.status)}<span class="prio ${q.prio}">${prioName(q.prio)}</span>
-        <span style="margin-left:auto;font-size:11px;color:var(--text3)">Blokuje <b style="color:var(--accent);font-family:var(--mono)">${esc(msShow(q)||"—")}</b> · termín <b style="color:${q.status!=='done'&&q.due<TODAY?'var(--blocked)':'var(--text2)'}">${fdate(q.due)}</b></span>
+        <span style="margin-left:auto;padding-right:34px;font-size:11px;color:var(--text3)">Blokuje <b style="color:var(--accent);font-family:var(--mono)">${esc(msShow(q)||"—")}</b> · termín <b style="color:${q.status!=='done'&&q.due<TODAY?'var(--blocked)':'var(--text2)'}">${fdate(q.due)}</b></span>
       </div>
       <div style="font-size:14.5px;font-weight:700;margin-bottom:6px">${q.q}</div>
       <div style="font-size:12.5px;color:var(--text2);margin-bottom:14px"><b style="color:var(--text3);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase">Proč na tom záleží — </b>${q.why}</div>
