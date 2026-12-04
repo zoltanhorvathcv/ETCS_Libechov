@@ -2523,7 +2523,7 @@ function nextMilestone(){
 function daysTo(d){return Math.round((+new Date(d)-+new Date(TODAY))/864e5)}
 function renderLandStats(){
   const doneN=milestones.filter(m=>m.status==='done').length;
-  const nm=nextMilestone(), blockingQ=nm?questions.filter(q=>q.status!=='done'&&q.ms===nm.id).length:0;
+  const nm=nextMilestone(), blockingQ=nm?questions.filter(q=>q.status!=='done'&&hasMs(q,nm.id)).length:0;
   $('#land-stats').innerHTML=`
   <span class="land-stat"><span class="sdot" style="color:var(--ok);background:var(--ok)"></span><b>${doneN} / ${milestones.length}</b>&nbsp;milníků dokončeno</span>
   <span class="land-stat"><span class="sdot" style="color:var(--accent);background:var(--accent)"></span>celkový postup&nbsp;<b>${project.progress} %</b></span>
@@ -2662,14 +2662,14 @@ function renderBoard(){
   const of=$('#owner-filter');
   if(of.options.length===1)sortPeople(Object.keys(people),people).forEach(k=>of.add(new Option(people[k],k)));
   const ow=of.value;
-  const inMs=x=>msFilter==='all'||x.ms===msFilter||!x.ms;
+  const inMs=x=>msFilter==='all'||hasMs(x,msFilter)||!msOf(x).length;
   const prioName=p=>p==='p1'?'Kritická':p==='p2'?'Vysoká':'Běžná';
 
   const qCards=questions.filter(inMs).map(q=>`
     <div class="bcard">${edDot('question',q.id)}<div class="b-meta" style="margin-bottom:7px"><span class="tag">${q.id}</span><span class="prio ${q.prio}">${prioName(q.prio)}</span>${chip(q.status)}</div>
     <div class="b-title">${q.q}</div>
     <div class="b-row"><span class="owner">${av(q.owner)}${ownShort(q.owner)}</span><span class="due ${q.status!=='done'&&q.due<TODAY?'over':''}">${fdate(q.due)}</span></div>
-    <div class="rel">Blokuje <b>${q.ms}</b> · potřebuje: ${(q.evidence||'').split(';')[0]}</div>
+    <div class="rel">Blokuje <b>${esc(msShow(q)||"—")}</b> · potřebuje: ${(q.evidence||'').split(';')[0]}</div>
     ${q.status!=='done'?`<button class="resolve-btn" onclick="resolveQ('${q.id}')">✓ Označit jako vyřešenou</button>`:''}</div>`).join('');
 
   const eCards=evidence.map(e=>`
@@ -2725,14 +2725,15 @@ function mtgQDel(mk,qid){
 }
 function mtgQPick(mk){
   const m=meetByKey(mk); if(!m)return;
+  const mm=msOf(m), relQ=q=>msOf(q).some(i=>mm.includes(i));
   const pr={p1:0,p2:1,p3:2}, cand=questions.filter(q=>q.status!=='done'&&!(q.mtg||[]).includes(mk))
-    .sort((a,b)=>((a.ms===m.ms?0:1)-(b.ms===m.ms?0:1))||((pr[a.prio]??1)-(pr[b.prio]??1))||String(a.due||'9').localeCompare(String(b.due||'9')));
+    .sort((a,b)=>((relQ(a)?0:1)-(relQ(b)?0:1))||((pr[a.prio]??1)-(pr[b.prio]??1))||String(a.due||'9').localeCompare(String(b.due||'9')));
   if(!cand.length){toast('Nejsou žádné další otevřené otázky k zařazení');return}
   const pn={p1:'kritická',p2:'vysoká',p3:'běžná'};
   pmAsk('Otázky na program: '+(m.t||'jednání'),
-    `<div class="pm-hint" style="margin-bottom:8px">Předvybrané jsou otázky, které blokují milník tohoto jednání (${esc(m.ms||'—')}). Zařazené otázky se ukážou v programu jednání i v logu otázek.</div>
+    `<div class="pm-hint" style="margin-bottom:8px">Předvybrané jsou otázky, které blokují milníky tohoto jednání (${esc(mm.join(', ')||'—')}). Zařazené otázky se ukážou v programu jednání i v logu otázek.</div>
      <div style="max-height:320px;overflow:auto;display:grid;gap:6px">${cand.map(q=>`<label style="display:flex;gap:9px;align-items:flex-start;text-transform:none;letter-spacing:0;font-size:12.5px;margin:0">
-       <input type="checkbox" name="mq" value="${esc(q.id)}" ${q.ms===m.ms?'checked':''} style="width:auto;margin-top:3px"><span><b>${esc(q.id)}</b> · ${esc(q.q)}<br><span style="color:var(--text3);font-size:11px">priorita ${pn[q.prio]||'—'} · blokuje ${esc(q.ms||'—')} · termín ${esc(rkDate(q.due))}</span></span></label>`).join('')}</div>`,
+       <input type="checkbox" name="mq" value="${esc(q.id)}" ${relQ(q)?'checked':''} style="width:auto;margin-top:3px"><span><b>${esc(q.id)}</b> · ${esc(q.q)}<br><span style="color:var(--text3);font-size:11px">priorita ${pn[q.prio]||'—'} · blokuje ${esc(q.ms||'—')} · termín ${esc(rkDate(q.due))}</span></span></label>`).join('')}</div>`,
     'Přidat na program',()=>{
       const ids=[...document.querySelectorAll('#pm-ask-b input[name=mq]:checked')].map(e=>e.value);
       ids.forEach(id=>{const q=questions.find(x=>x.id===id); if(q){q.mtg=(q.mtg||[]).concat(mk);persist('question',q,questions.indexOf(q))}});
@@ -2744,7 +2745,7 @@ function renderMeetings(){
     <div class="card meet" style="position:relative">${edDot('meeting',m.uid||m.t)}
       <div class="m-top">
         <div class="m-date">${m.mon}<b>${m.day}</b></div>
-        <div><h3>${m.t}</h3><div class="m-purpose">${m.purpose} · navázáno na ${m.ms}</div></div>
+        <div><h3>${m.t}</h3><div class="m-purpose">${m.purpose} · navázáno na ${msShow(m)||'—'}</div></div>
         ${m.planned?'<span class="chip idle" style="margin-left:auto">Plánováno</span>':''}
       </div>
       <p>${m.sum}</p>
@@ -2764,7 +2765,7 @@ function renderIssues(){
     <div class="card" style="padding:20px 22px;margin-bottom:12px;position:relative">${edDot('question',q.id)}
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:9px">
         <span class="tag">${q.id}</span>${chip(q.status)}<span class="prio ${q.prio}">${prioName(q.prio)}</span>
-        <span style="margin-left:auto;font-size:11px;color:var(--text3)">Blokuje <b style="color:var(--accent);font-family:var(--mono)">${q.ms}</b> · termín <b style="color:${q.status!=='done'&&q.due<TODAY?'var(--blocked)':'var(--text2)'}">${fdate(q.due)}</b></span>
+        <span style="margin-left:auto;font-size:11px;color:var(--text3)">Blokuje <b style="color:var(--accent);font-family:var(--mono)">${esc(msShow(q)||"—")}</b> · termín <b style="color:${q.status!=='done'&&q.due<TODAY?'var(--blocked)':'var(--text2)'}">${fdate(q.due)}</b></span>
       </div>
       <div style="font-size:14.5px;font-weight:700;margin-bottom:6px">${q.q}</div>
       <div style="font-size:12.5px;color:var(--text2);margin-bottom:14px"><b style="color:var(--text3);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase">Proč na tom záleží — </b>${q.why}</div>
@@ -2790,8 +2791,8 @@ function renderIssues(){
 function msUsage(id){
   return {
     proc:processes.filter(p=>(p.msStart||[]).includes(id)||(p.msEnd||[]).includes(id)),
-    dec:decisions.filter(x=>x.ms===id), q:questions.filter(x=>x.ms===id), r:risks.filter(x=>x.ms===id),
-    mt:meetings.filter(x=>x.ms===id), dep:milestones.filter(x=>x.dep===id)
+    dec:decisions.filter(x=>hasMs(x,id)), q:questions.filter(x=>hasMs(x,id)), r:risks.filter(x=>hasMs(x,id)||impOfList(x).includes(id)),
+    mt:meetings.filter(x=>hasMs(x,id)), dep:milestones.filter(x=>x.dep===id)
   };
 }
 function msDelete(id,after){msDeleteMany([id],after)}
@@ -2810,7 +2811,7 @@ function msDeleteMany(ids,after){
     ms.length>1?'Smazat milníky':'Smazat milník',()=>{
       U.proc.forEach(p=>{p.msStart=(p.msStart||[]).filter(x=>!set.has(x));p.msEnd=(p.msEnd||[]).filter(x=>!set.has(x));if(p.scope==='map')p.mapEdited=true;pmQueue(p)});
       [[decisions,'decision',U.dec],[questions,'question',U.q],[risks,'risk',U.r],[meetings,'meeting',U.mt],[milestones,'milestone',U.dep]].forEach(([arr,ent,list])=>list.forEach(o=>{
-        if(set.has(o.ms))o.ms=''; if(set.has(o.dep))o.dep=''; persist(ent,o,arr.indexOf(o))}));
+        msRemapRefs(o,v=>set.has(v)?'':v); if(set.has(o.dep))o.dep=''; persist(ent,o,arr.indexOf(o))}));
       ms.forEach(m=>{const i=milestones.indexOf(m); if(i>-1){milestones.splice(i,1);persistDelete('milestone',m)}});
       if(set.has(msFilter))msFilter='all';
       msRenumber(true);
@@ -2891,7 +2892,7 @@ function msRenumber(silent){
     if(a.join()!==(p.msStart||[]).join()||b.join()!==(p.msEnd||[]).join()){p.msStart=a;p.msEnd=b;if(p.scope==='map')p.mapEdited=true;pmQueue(p)}
   });
   [[decisions,'decision'],[questions,'question'],[risks,'risk'],[meetings,'meeting']].forEach(([arr,ent])=>arr.forEach(x=>{
-    if(x.ms&&map[x.ms]&&map[x.ms]!==x.ms){x.ms=map[x.ms];persist(ent,x,arr.indexOf(x))}}));
+    if(msRemapRefs(x,v=>map[v]||v))persist(ent,x,arr.indexOf(x))}));
   pl.ord.forEach(m=>{if(m.dep&&map[m.dep])m.dep=map[m.dep]});
   const idMap=new Map(pl.ord.map(m=>[m,map[m.id]]));
   oldIds.forEach(id=>{if(!newIds.has(id))persistDelete('milestone',{id})});          // staré číslo, které už nikdo nenosí
@@ -2921,8 +2922,8 @@ function msAnchor(m){
   return e?{proc:e.id,edge:'end'}:(s0?{proc:s0.id,edge:'start'}:{proc:'',edge:'end'});
 }
 function msItems(m){
-  const q=questions.filter(x=>x.ms===m.id), qid=new Set(q.map(x=>x.id));
-  return {q,d:decisions.filter(x=>x.ms===m.id),r:risks.filter(x=>x.ms===m.id),mt:meetings.filter(x=>x.ms===m.id),ev:evidence.filter(e=>qid.has(e.q))};
+  const q=questions.filter(x=>hasMs(x,m.id)), qid=new Set(q.map(x=>x.id));
+  return {q,d:decisions.filter(x=>hasMs(x,m.id)),r:risks.filter(x=>hasMs(x,m.id)),mt:meetings.filter(x=>hasMs(x,m.id)),ev:evidence.filter(e=>qid.has(e.q))};
 }
 const MS_OK={q:x=>x.status==='done',d:x=>x.status!=='blocked',r:x=>(x.status||'open')==='closed',mt:x=>!x.planned,ev:x=>x.status==='done'};
 function msProgress(m){
@@ -2948,11 +2949,11 @@ const msInfoNext=o=>msNext(o);
 function msRegHTML(kind,m){
   const R={question:[questions,q=>q.id+' · '+q.q,q=>q.status==='done'?'vyřešená':'otevřená'],decision:[decisions,d=>d.id+' · '+d.t,d=>d.status==='blocked'?'čeká':'přijato'],
     risk:[risks,r=>r.id+' · '+r.t,r=>(RISK_ST[r.status||'open']||RISK_ST.open)[0]],meeting:[meetings,t=>t.t+' · '+rkDate(t.date),t=>t.planned?'plánovaná':'proběhla']}[kind];
-  const all=R[0], mine=all.filter(x=>x.ms===m.id), free=all.filter(x=>!x.ms), other=all.length-mine.length-free.length;
+  const all=R[0], mine=all.filter(x=>hasMs(x,m.id)), free=all.filter(x=>!msOf(x).length), other=all.length-mine.length-free.length;
   const rows=mine.concat(free);
   const idOf=x=>kind==='meeting'?(x.uid||x.t):x.id;
   if(!rows.length)return `<div class="pm-hint">${all.length?'Všechny položky patří jiným milníkům.':'V registru zatím nic není — nejdřív zapište položku v příslušném logu.'}</div>`;
-  return rows.map(x=>`<label class="rl-row"><input type="checkbox" data-id="${esc(idOf(x))}" ${x.ms===m.id?'checked':''}><span>${esc(R[1](x))}</span><i>${esc(R[2](x))}</i></label>`).join('')
+  return rows.map(x=>`<label class="rl-row"><input type="checkbox" data-id="${esc(idOf(x))}" ${hasMs(x,m.id)?'checked':''}><span>${esc(R[1](x))}</span><i>${esc(R[2](x))}</i></label>`).join('')
     +(other?`<div class="pm-hint" style="margin-top:4px">Dalších ${other} patří jiným milníkům.</div>`:'');
 }
 /* živá vazba v editoru: z procesu se vezme datum a fáze, ručně jdou jen bez navázání (nebo při zamčeném termínu) */
@@ -2991,13 +2992,15 @@ function msApplySave(o){
     const on=new Set([...box.querySelectorAll('input:checked')].map(i=>i.dataset.id)), shown=new Set([...box.querySelectorAll('input')].map(i=>i.dataset.id));
     arr.forEach(x=>{
       const id=idf(x); let ch=false;
-      if(shown.has(String(id))){ if(on.has(String(id))&&x.ms!==o.id){x.ms=o.id;ch=true} else if(!on.has(String(id))&&x.ms===o.id){x.ms='';ch=true} }
-      else if(oldId!==o.id&&x.ms===oldId){x.ms=o.id;ch=true}
+      if(shown.has(String(id))){
+        if(on.has(String(id))&&!hasMs(x,o.id)){x.mss=msOf(x).concat(o.id);x.ms=x.mss[0];ch=true}
+        else if(!on.has(String(id))&&hasMs(x,o.id)){x.mss=msOf(x).filter(i=>i!==o.id);x.ms=x.mss[0]||'';ch=true} }
+      else if(oldId!==o.id&&hasMs(x,oldId)){ch=msRemapRefs(x,v=>v===oldId?o.id:v)}
       if(ch)persist(ent,x,arr.indexOf(x));
     });
   });
   if(oldId!==o.id){
-    [[questions,'question'],[decisions,'decision'],[risks,'risk'],[meetings,'meeting']].forEach(([arr,ent])=>arr.forEach(x=>{if(x.ms===oldId){x.ms=o.id;persist(ent,x,arr.indexOf(x))}}));
+    [[questions,'question'],[decisions,'decision'],[risks,'risk'],[meetings,'meeting']].forEach(([arr,ent])=>arr.forEach(x=>{if(msRemapRefs(x,v=>v===oldId?o.id:v))persist(ent,x,arr.indexOf(x))}));
     milestones.forEach(m=>{if(m.dep===oldId){m.dep=o.id;persist('milestone',m,milestones.indexOf(m))}});
   }
 }
@@ -3303,7 +3306,7 @@ function gsRender(){
     return `<div class="gs-rk" style="${shown?'':'opacity:.5'}"><b>${esc(x.r.id)}</b><span>${esc(x.r.t)}</span><span><span class="rk-lv l${rkBand(x.lv)}">${x.lv}</span> <span style="font-size:11px;color:var(--text3)">${lvTxt(x.lv)}</span></span>
       <select${dis} onchange="gsRiskProc('${esc(x.r.id)}',this.value)"><option value="">— proces, ke kterému se riziko váže —</option>${pOpt(x.r.proc)}</select>
       <span style="display:flex;gap:5px;align-items:center"><input type="number" min="0"${dis} value="${+x.r.rdays||''}" placeholder="dny" onchange="gsRiskDays('${esc(x.r.id)}',this.value)"><span style="font-size:11px;color:var(--text3)">dní</span></span>
-      <div>${!x.p?'<span class="gs-warn">doplňte proces — jinak je v řádku „Ostatní rizika“</span>':(x.row?`<span class="gs-ok">pod řádkem ${x.row.i+1}</span>`:'<span class="gs-warn">proces není v žádném souhrnném procesu</span>')}${x.p&&!(+x.r.rdays>0)?'<div class="gs-warn">doplňte čas na řešení</div>':''}${x.r.impms?`<div style="font-size:11px;color:var(--text3)">dopad i na milník ${esc(x.r.impms)}</div>`:''}${x.tooLong?'<div class="gs-warn">čas na řešení je delší než proces</div>':''}</div></div>`}).join('');
+      <div>${!x.p?'<span class="gs-warn">doplňte proces — jinak je v řádku „Ostatní rizika“</span>':(x.row?`<span class="gs-ok">pod řádkem ${x.row.i+1}</span>`:'<span class="gs-warn">proces není v žádném souhrnném procesu</span>')}${x.p&&!(+x.r.rdays>0)?'<div class="gs-warn">doplňte čas na řešení</div>':''}${impOfList(x.r).length?`<div style="font-size:11px;color:var(--text3)">dopad i na ${esc(impOfList(x.r).join(', '))}</div>`:''}${x.tooLong?'<div class="gs-warn">čas na řešení je delší než proces</div>':''}</div></div>`}).join('');
   /* náhled */
   const all=[]; M.rows.forEach(r=>{if(r.start){all.push(+new Date(r.start),+new Date(r.end))}}); milestones.forEach(m=>{if(msValidDate(m.date))all.push(+new Date(m.date))});
   M.risks.forEach(x=>{if(x.re)all.push(+new Date(x.re.s),+new Date(x.re.e))});
@@ -3484,13 +3487,13 @@ function gsLeadSheet(M,RK,hs,HB,detail){
     out.push({cells:L.concat(tl),h:hx(ex,Math.max(20,13*lines(m.name,widths[1]-2)+6))});
   };
   const msById=id=>id?milestones.find(q=>q.id===id):null;
-  const impOf=(x,own)=>{const m=msById(x.r.impms); return m&&!(own&&own.id===m.id)?m:null};
+  const impOf=(x,own)=>impOfList(x.r).map(msById).filter(m=>m&&!(own&&own.id===m.id));
   const riskTl=(x,col,avoid)=>{const tl=emptyTl(), re=x.re; let i0=-1,i1=-1;
     if(re){const r0=pmD(re.s),r1=pmD(re.e)+PMDAY; months.forEach((mo,k)=>{if(r0<mo.b&&r1>mo.a){tl[k]={v:'',s:Object.assign({bd:1,h:'center'},gsHatch(col))};if(i0<0)i0=k;i1=k}})}
     gsHatchText(tl,0,i0,i1,NM,avoid); return tl};
   const riskRow=(x,own,pre)=>{
     const col=x.row?x.row.col:'#9aa1b5', re=x.re, st={bg:gsMix(col,.9),fc:'#1b2233'}, im=impOf(x,own);
-    const nm=gsRiskName(x,pre||'',im?'→ dopad i na '+im.id+(x.r.impmst?': '+x.r.impmst:''):'');
+    const nm=gsRiskName(x,pre||'',im.length?'→ dopad i na '+im.map(m=>m.id).join(', ')+(x.r.impmst?': '+x.r.impmst:''):'');
     const ex={lv:gsLvCell(x),stat:`${(RISK_ST[x.r.status||'open']||RISK_ST.open)[0]}${x.p?'':' · proces nezvolen'}${x.d>0?'':' · čas na řešení nezadán'}${x.tooLong?' · řešení je delší než proces':''}`,
       det:(x.r.mit?'Opatření: '+x.r.mit:'')+(x.r.imp?(x.r.mit?'\n':'')+'Dopad: '+x.r.imp:'')};
     const L=left(x.r.id,nm,re?re.s:'',re?re.e:'',re?pmDurShort({start:re.s,end:re.e}):'čas nezadán',st,ex); L[1].s=Object.assign({},L[1].s,{ind:2,b:0});
@@ -3506,10 +3509,10 @@ function gsLeadSheet(M,RK,hs,HB,detail){
   };
   const sep=t=>{const g={v:'',s:{bd:1,bg:'#E3E6EE'}}; out.push({cells:[g,{v:t,s:{b:1,bd:1,bg:'#E3E6EE',fc:'#1b2233'}},g,g,g].concat(detail?[g,g,g]:[],months.map(()=>g)),h:20})};
   /* ke kterému milníku souhrnného procesu riziko patří: milník zvolený u rizika, jinak navázaný na stejný proces, jinak první po konci procesu rizika, jinak poslední */
-  const rkFor=(x,r)=>{const ms=r.ms, same=ms.filter(m=>M.anc[m.id].proc===x.r.proc); return ms.find(m=>m.id===x.r.ms)||same[0]||ms.find(m=>m.date>=(x.ex?x.ex.e:''))||ms[ms.length-1]};
+  const rkFor=(x,r)=>{const ms=r.ms, same=ms.filter(m=>M.anc[m.id].proc===x.r.proc); return ms.find(m=>hasMs(x.r,m.id))||same[0]||ms.find(m=>m.date>=(x.ex?x.ex.e:''))||ms[ms.length-1]};
   rows.forEach(r=>{r.ms=r.ms.slice().sort(byDate)});
   const placed={}; rows.forEach(r=>{if(r.ms.length)RK.filter(x=>x.row===r).forEach(x=>{placed[x.r.id]=rkFor(x,r)})});
-  const impRows=m=>RK.filter(x=>x.r.impms===m.id&&!(placed[x.r.id]&&placed[x.r.id].id===m.id)).forEach(x=>impRow(x,m));
+  const impRows=m=>RK.filter(x=>impOfList(x.r).includes(m.id)&&!(placed[x.r.id]&&placed[x.r.id].id===m.id)).forEach(x=>impRow(x,m));
   /* pořadí: milníky (nahoře) → souhrnný proces → rizika → rizika přejatá z jiných milníků; u více milníků jednoho procesu s označením milníku */
   rows.forEach((r,i)=>{
     const mine=RK.filter(x=>x.row===r), multi=r.ms.length>1;
@@ -3557,7 +3560,7 @@ function gsXlsx(){
       rr.push({cells:[{v:x.r.id,s:Object.assign({},b,{h:'center',b:1})},{v:x.r.t,s:b},{v:`${x.lv} (${lvl(x.lv)})`,s:Object.assign({},b,{h:'center'})},{v:x.r.prob||'',s:Object.assign({},b,{h:'center'})},{v:x.r.sev||'',s:Object.assign({},b,{h:'center'})},
         {v:x.p?`${pmNumLabel(x.p)} ${pmNameOf(x.p)}`.trim():'—',s:b},{v:x.row?`${x.row.i+1}. ${x.row.g.name||'(bez názvu)'}`:'—',s:b},{v:x.d>0?x.d:'',t:x.d>0?'n':undefined,s:Object.assign({},b,{h:'center'})},
         {v:x.r.mit||'',s:b},{v:x.r.owner?actorName(x.r.owner):'',s:b},{v:x.r.due||'',t:'d',s:Object.assign({},b,{h:'center'})},{v:(RISK_ST[x.r.status||'open']||RISK_ST.open)[0],s:Object.assign({},b,{h:'center'})},
-        {v:x.r.impms?((milestones.find(q=>q.id===x.r.impms)||{}).id||x.r.impms)+' · '+((milestones.find(q=>q.id===x.r.impms)||{}).name||''):'',s:b},{v:x.r.impmst||'',s:b}],
+        {v:impOfList(x.r).map(id=>id+' · '+((milestones.find(q=>q.id===id)||{}).name||'')).join('\n'),s:b},{v:x.r.impmst||'',s:b}],
         h:Math.max(18,13*Math.max(lines(x.r.t,40),lines(x.r.mit,44),lines(x.p?pmNameOf(x.p):'',34))+6)});
     });
     sheets.splice(3,0,{name:'Rizika',cols:[8,40,12,11,11,34,30,12,44,24,12,16,30,44],rows:rr,freeze:{y:1}});
@@ -3688,7 +3691,7 @@ function renderRisks(){
   host.querySelector('tbody').innerHTML=list.length?list.map(r=>{
     const st=r.status||'open', S=RISK_ST[st]||RISK_ST.open, n=rkLvl(r), late=(st==='open'||st==='mit')&&r.due&&r.due!=='—'&&r.due<today;
     return `<tr class="${st==='closed'?'rk-dim':''}"><td class="mono">${esc(r.id)}</td>
-      <td><div class="t-main">${esc(r.t)}</div>${r.imp?`<div class="t-sub">${esc(r.imp)}</div>`:''}${r.impms?`<div class="t-sub">↗ Dopad i na milník <b>${esc(r.impms)}</b>${r.impmst?': '+esc(r.impmst):''}</div>`:''}</td>
+      <td><div class="t-main">${esc(r.t)}</div>${r.imp?`<div class="t-sub">${esc(r.imp)}</div>`:''}${impOfList(r).length?`<div class="t-sub">↗ Dopad i na <b>${esc(impOfList(r).join(', '))}</b>${r.impmst?': '+esc(r.impmst):''}</div>`:''}</td>
       <td>${esc(r.prob||'—')}</td><td>${esc(r.sev||'—')}</td>
       <td><span class="rk-lv l${rkBand(n)}" title="pravděpodobnost × dopad = ${n}">${n}</span></td>
       <td style="font-size:12px;max-width:300px">${esc(r.mit||'—')}</td>
@@ -3720,7 +3723,7 @@ function renderDecisions(){
     <td class="mono">${rkDate(d.date)}</td>
     <td>${rkOwner(d.owner)}</td>
     <td style="font-size:11.5px">${esc(d.src||'—')}</td>
-    <td style="font-size:11.5px">${d.proc?rkProc(d.proc):''}${d.ms?`<div class="mono" style="color:var(--accent)">${esc(d.ms)}</div>`:''}${d.proc||d.ms?'':'—'}</td>
+    <td style="font-size:11.5px">${d.proc?rkProc(d.proc):''}${msOf(d).length?`<div class="mono" style="color:var(--accent)">${esc(msShow(d))}</div>`:''}${d.proc||msOf(d).length?'':'—'}</td>
     <td>${d.rev==='Ano'?'<span class="chip neutral">Vratné</span>':'<span class="chip risk" style="text-transform:none;letter-spacing:0">Nevratné</span>'}</td>
     <td><span style="display:flex;gap:6px;align-items:center;white-space:nowrap"><span class="chip ${d.status==='blocked'?'blocked':'ok'}">${d.status==='blocked'?'Čeká':'Přijato'}</span>${rkEdit('decision',d.id)}</span></td></tr>`).join('')
     :`<tr><td colspan="8" style="text-align:center;color:var(--text3);padding:26px">${decisions.length?'Filtru nic neodpovídá.':'Zatím žádné rozhodnutí. Přidejte ho tlačítkem „＋ Nové rozhodnutí“.'}</td></tr>`;
@@ -3819,7 +3822,7 @@ function dkXlsx(){
   const L=dkList(); if(!L.length){toast('Není co exportovat');return}
   xlsxTable('Rozhodnutí projektu','Rozhodnutí',[
     {h:'ID',w:8},{h:'Rozhodnutí',w:50},{h:'Zdůvodnění',w:50},{h:'Datum',w:12,t:'date'},{h:'Vlastník',w:24},{h:'Zdroj',w:28},{h:'Proces',w:36},{h:'Milník',w:10},{h:'Vratnost',w:11},{h:'Stav',w:11}],
-    L.map(d=>[d.id,d.t,d.rat||'',d.date,rkPlain(d.owner),d.src||'',rkProcTxt(d.proc),d.ms||'',d.rev==='Ano'?'Vratné':'Nevratné',d.status==='blocked'?'Čeká':'Přijato']));
+    L.map(d=>[d.id,d.t,d.rat||'',d.date,rkPlain(d.owner),d.src||'',rkProcTxt(d.proc),msShow(d),d.rev==='Ano'?'Vratné':'Nevratné',d.status==='blocked'?'Čeká':'Přijato']));
   toast('Rozhodnutí uložena do Excelu');
 }
 
@@ -4037,7 +4040,7 @@ const SCHEMAS={
    {k:'ms_info3',l:'Další nutný krok (vyplývá z nevyřešených položek)',t:'info',html:o=>msInfoNext(o)}]},
  meeting:{title:'Schůzka',entity:'meeting',arr:()=>meetings,idf:'uid',fields:[
    {k:'t',l:'Název',t:'text',full:1},{k:'date',l:'Datum',t:'date'},
-   {k:'ms',l:'Navázaný milník',t:'select',opts:MS_OPTS},
+   {k:'mss',single:'ms',l:'Navázané milníky',t:'msmulti'},
    {k:'purpose',l:'Účel',t:'text',full:1},{k:'sum',l:'Souhrn',t:'textarea',full:1},
    {k:'parts',l:'Účastníci',t:'actors'},
    {k:'dec',l:'Počet rozhodnutí',t:'number'},{k:'q',l:'Počet otázek',t:'number'},{k:'tasks',l:'Počet úkolů',t:'number'},
@@ -4047,13 +4050,13 @@ const SCHEMAS={
    {k:'why',l:'Proč na tom záleží',t:'textarea',full:1},
    {k:'owner',l:'Vlastník',t:'select',opts:OWNER_OPTS},{k:'status',l:'Stav',t:'select',opts:ST_OPTS,hint:{idle:'Nezahájeno – nikdo na otázce zatím nepracuje.',track:'Probíhá podle plánu – řeší se a odpověď se stihne do termínu.',risk:'Ohroženo – hrozí, že se do termínu neodpoví (chybí podklad nebo člověk). Zatím nic neblokuje.',blocked:'Blokováno – odpověď nelze získat, dokud se nevyřeší jiná věc. Blokuje navázaný milník.',replanned:'Přeplánováno – změnil se termín nebo způsob řešení; zapište nový termín.',done:'Dokončeno – odpověď je potvrzená a zapsaná, otázka je uzavřená.'}},
    {k:'due',l:'Termín',t:'date'},{k:'prio',l:'Priorita',t:'select',opts:PRIO_OPTS,hint:{p1:'Kritická – bez odpovědi se zastaví milník nebo další práce. Řešit do týdne.',p2:'Vysoká – ovlivní termín, rozsah nebo rozpočet. Řešit do dalšího jednání.',p3:'Běžná – upřesnění bez dopadu na termíny.'}},
-   {k:'ms',l:'Blokuje milník',t:'select',opts:MS_OPTS},{k:'mtg',l:'Projednat na jednání',t:'meetings'},{k:'conf',l:'Jistota %',t:'number',hint:v=>{v=+v;return v<=30?'0–30 %: domněnka, zatím bez opory.':v<=70?'40–70 %: předběžná odpověď, podložená jen částečně.':'80–100 %: potvrzeno důkazem nebo schváleno.'}},
+   {k:'mss',single:'ms',l:'Blokuje milníky',t:'msmulti'},{k:'mtg',l:'Projednat na jednání',t:'meetings'},{k:'conf',l:'Jistota %',t:'number',hint:v=>{v=+v;return v<=30?'0–30 %: domněnka, zatím bez opory.':v<=70?'40–70 %: předběžná odpověď, podložená jen částečně.':'80–100 %: potvrzeno důkazem nebo schváleno.'}},
    {k:'evidence',l:'Potřebné důkazy',t:'text',full:1},{k:'answer',l:'Aktuální odpověď',t:'textarea',full:1}]},
  decision:{title:'Rozhodnutí',entity:'decision',arr:()=>decisions,idf:'id',prefix:'D-',fields:[
    {k:'id',l:'ID',t:'text'},{k:'t',l:'Rozhodnutí',t:'textarea',full:1},
    {k:'date',l:'Datum',t:'date'},{k:'owner',l:'Vlastník (osoba nebo subjekt)',t:'actor'},
    {k:'rat',l:'Zdůvodnění',t:'textarea',full:1},{k:'src',l:'Zdroj (schůzka / dokument)',t:'text',full:1},
-   {k:'proc',l:'Související proces',t:'select',opts:PROC_OPTS},{k:'ms',l:'Milník',t:'select',opts:MS_OPTS0},{k:'rev',l:'Vratné?',t:'select',opts:[['Ano','Ano'],['Ne','Ne']]},
+   {k:'proc',l:'Související proces',t:'select',opts:PROC_OPTS},{k:'mss',single:'ms',l:'Milníky',t:'msmulti'},{k:'rev',l:'Vratné?',t:'select',opts:[['Ano','Ano'],['Ne','Ne']]},
    {k:'status',l:'Stav',t:'select',opts:[['done','Přijato'],['blocked','Čeká']]}]},
  task:{title:'Úkol',entity:'task',arr:()=>tasks,idf:'id',prefix:'T-',fields:[
    {k:'id',l:'ID',t:'text'},{k:'t',l:'Úkol',t:'textarea',full:1},
@@ -4067,9 +4070,9 @@ const SCHEMAS={
    {k:'owner',l:'Vlastník (osoba nebo subjekt)',t:'actor'},{k:'due',l:'Termín opatření',t:'date'},
    {k:'status',l:'Stav',t:'select',opts:RISK_ST_OPTS},{k:'proc',l:'Související proces',t:'select',opts:PROC_OPTS},
    {k:'rdays',l:'Čas na řešení, pokud riziko nastane (dny)',t:'number'},
-   {k:'mit',l:'Opatření (mitigace)',t:'textarea',full:1},{k:'ms',l:'Milník',t:'select',opts:MS_OPTS0},
-   {k:'impms',l:'Dopad i na jiný milník',t:'select',opts:MS_OPTS0},
-   {k:'impmst',l:'Popis dopadu na jiný milník (co se stane, když riziko nastane)',t:'textarea',full:1}]},
+   {k:'mit',l:'Opatření (mitigace)',t:'textarea',full:1},{k:'mss',single:'ms',l:'Milníky',t:'msmulti'},
+   {k:'impmss',single:'impms',l:'Dopad i na jiné milníky',t:'msmulti'},
+   {k:'impmst',l:'Popis dopadu na jiné milníky (co se stane, když riziko nastane)',t:'textarea',full:1}]},
  evidence:{title:'Důkaz',entity:'evidence',arr:()=>evidence,idf:'uid',fields:[
    {k:'name',l:'Název',t:'text',full:1},{k:'type',l:'Typ',t:'text'},
    {k:'status',l:'Stav',t:'select',opts:ST_OPTS},{k:'cred',l:'Věrohodnost (0–3)',t:'number'},
@@ -4105,7 +4108,8 @@ function openEditor(key,id){
   $('#ed-del').style.display=(!isNew&&key!=='project')?'inline-flex':'none';
   $('#ed-fields').innerHTML='<div class="grid2">'+sc.fields.map(f=>fieldHTML(f,obj)).join('')+'</div>';
   subSet(edCtx.obj,null);
-  sc.fields.forEach(f=>{if(f.t==='actors'||f.t==='meetings'){obj[f.k]=(Array.isArray(obj[f.k])?obj[f.k]:[]).slice();chipsRender(f.k)}});
+  sc.fields.forEach(f=>{if(f.t==='actors'||f.t==='meetings'){obj[f.k]=(Array.isArray(obj[f.k])?obj[f.k]:[]).slice();chipsRender(f.k)}
+    else if(f.t==='msmulti'){obj[f.k]=(Array.isArray(obj[f.k])&&obj[f.k].length?obj[f.k]:(obj[f.single]?[obj[f.single]]:[])).slice();chipsRender(f.k)}});
   sc.fields.forEach(f=>{if(f.t==='roles'||f.t==='plinks'||f.t==='msrefs'||f.t==='peoplerefs'||f.t==='ptasks')pmSubRender(f.k)});
   $('#editor').classList.add('open');
   if(key==='milestone')msEdSync();
@@ -4196,7 +4200,7 @@ function fieldHTML(f,o){
   if(f.t==='check')return `<div class="${cls}" style="display:flex;align-items:center;gap:9px;margin-top:8px"><input type="checkbox" id="${id}" ${v?'checked':''} ${f.on?`onchange="${f.on}"`:''} style="width:auto"><label style="margin:0;text-transform:none;letter-spacing:0;font-size:12.5px;color:var(--text2)">${f.l}${(edCtx&&PM_HELP[edCtx.key+'.'+f.k])?pmI(edCtx.key+'.'+f.k):''}</label></div>`;
   if(f.t==='roles'||f.t==='plinks'||f.t==='msrefs'||f.t==='peoplerefs'||f.t==='ptasks')return `<div class="${cls}"><label>${f.l}${(edCtx&&PM_HELP[edCtx.key+'.'+f.k])?pmI(edCtx.key+'.'+f.k):''}</label><div class="pm-sub" id="${id}"></div></div>`;
   if(f.t==='actor')return `<div class="${cls}"><label>${f.l}${(edCtx&&PM_HELP[edCtx.key+'.'+f.k])?pmI(edCtx.key+'.'+f.k):''}</label><select id="${id}" data-prev="${esc(v)}" onchange="edPersonPick(this)">${actorOptionsHTML(v)}</select></div>`;
-  if(f.t==='actors'||f.t==='meetings')return `<div class="full"><label>${f.l}${(edCtx&&PM_HELP[edCtx.key+'.'+f.k])?pmI(edCtx.key+'.'+f.k):''}</label><div class="chips-host" id="${id}"></div></div>`;
+  if(f.t==='actors'||f.t==='meetings'||f.t==='msmulti')return `<div class="full"><label>${f.l}${(edCtx&&PM_HELP[edCtx.key+'.'+f.k])?pmI(edCtx.key+'.'+f.k):''}</label><div class="chips-host" id="${id}"></div></div>`;
   let input;
   if(f.t==='textarea')input=`<textarea id="${id}" style="min-height:70px">${esc(v)}</textarea>`;
   else if(f.t==='lines')input=`<textarea id="${id}" style="min-height:70px">${esc(Array.isArray(v)?v.join('\n'):v)}</textarea>`;
@@ -4213,16 +4217,36 @@ function fieldHTML(f,o){
   return `<div class="${cls}"><label>${f.l}${(edCtx&&PM_HELP[edCtx.key+'.'+f.k])?pmI(edCtx.key+'.'+f.k):''}</label>${input}${f.hint?`<div class="ed-hint" id="edh-${f.k}">${esc(edHintOf(f,v))}</div>`:''}</div>`;
 }
 /* krátká nápověda pod polem podle zvolené hodnoty (f.hint = objekt hodnota → text, nebo funkce) */
-/* ---- více hodnot jako čipy: účastníci (osoby a subjekty) a jednání ---- */
+/* ---- milníky u záznamů: více milníků (mss), první zůstává i v poli ms kvůli zpětné kompatibilitě; totéž dopad na jiné milníky (impmss / impms) ---- */
+const msOf=o=>Array.isArray(o.mss)&&o.mss.length?o.mss:(o.ms?[o.ms]:[]);
+const hasMs=(o,id)=>msOf(o).includes(id);
+const impOfList=o=>Array.isArray(o.impmss)&&o.impmss.length?o.impmss:(o.impms?[o.impms]:[]);
+const msShow=o=>msOf(o).join(', ');
+/* přepíše odkazy na milníky funkcí fn (prázdný výsledek = odebrat); vrací, zda se něco změnilo */
+function msRemapRefs(x,fn){
+  let ch=false;
+  [['ms','mss',msOf],['impms','impmss',impOfList]].forEach(([one,many,get])=>{
+    const cur=get(x), next=[...new Set(cur.map(fn).filter(Boolean))];
+    if(cur.join()!==next.join()){x[many]=next;x[one]=next[0]||'';ch=true}
+  });
+  return ch;
+}
+/* ---- více hodnot jako čipy: účastníci (osoby a subjekty), jednání a milníky ---- */
 const meetKey=m=>m.uid||m.t;
 const meetLabel=m=>(m.date?rkDate(m.date)+' · ':'')+(m.t||'jednání')+(m.planned?' (plánované)':'');
 const meetByKey=k=>meetings.find(m=>meetKey(m)===k);
 function chipsRender(k){
   const host=document.getElementById('edf-'+k), f=edCtx&&SCHEMAS[edCtx.key].fields.find(x=>x.k===k); if(!host||!f)return;
   const arr=edCtx.obj[k]||(edCtx.obj[k]=[]), used=new Set(arr);
-  const lab=c=>f.t==='actors'?actorName(c):(meetByKey(c)?meetLabel(meetByKey(c)):'(smazané jednání)');
+  const msLab=c=>{const m=milestones.find(x=>x.id===c);return m?m.id+' · '+m.name:c+' (smazaný milník)'};
+  const lab=c=>f.t==='actors'?actorName(c):f.t==='msmulti'?msLab(c):(meetByKey(c)?meetLabel(meetByKey(c)):'(smazané jednání)');
   let sel;
-  if(f.t==='actors')sel=`<select class="as-add" onchange="chipAdd('${k}',this)">${actorOptionsHTML('',used,'＋ přidat účastníka').replace(/<option value="__new__">[^<]*<\/option>/,'')}<option value="${NEW_PERSON}">＋ Nová osoba…</option></select>`;
+  if(f.t==='msmulti'){
+    const opts=milestones.filter(m=>!used.has(m.id));
+    sel=opts.length?`<select class="as-add" onchange="chipAdd('${k}',this)"><option value="">＋ přidat milník</option>${opts.map(m=>`<option value="${esc(m.id)}">${esc(m.id+' · '+m.name)}</option>`).join('')}</select>`
+      :`<span style="font-size:11.5px;color:var(--text3)">${milestones.length?'Všechny milníky už jsou přidané.':'Zatím není žádný milník.'}</span>`;
+  }
+  else if(f.t==='actors')sel=`<select class="as-add" onchange="chipAdd('${k}',this)">${actorOptionsHTML('',used,'＋ přidat účastníka').replace(/<option value="__new__">[^<]*<\/option>/,'')}<option value="${NEW_PERSON}">＋ Nová osoba…</option></select>`;
   else{
     const opts=meetings.filter(m=>!used.has(meetKey(m))).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
     sel=opts.length?`<select class="as-add" onchange="chipAdd('${k}',this)"><option value="">＋ přidat jednání</option>${opts.map(m=>`<option value="${esc(meetKey(m))}">${esc(meetLabel(m))}</option>`).join('')}</select>`
@@ -4245,7 +4269,7 @@ function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').repl
 function saveEditor(){
   const sc=SCHEMAS[edCtx.key], o=edCtx.obj;
   sc.fields.forEach(f=>{
-    if(f.t==='actors'||f.t==='meetings')return;   // čipy zapisují přímo do objektu
+    if(f.t==='actors'||f.t==='meetings'||f.t==='msmulti')return;   // čipy zapisují přímo do objektu
     if(f.t==='roles'||f.t==='plinks'||f.t==='msrefs'||f.t==='peoplerefs'||f.t==='ptasks'||f.t==='info'||f.t==='reglink')return;   // zapsáno průběžně dílčím editorem / jen zobrazení / řeší msApplyAnchor
     const el=document.getElementById('edf-'+f.k); if(!el)return;
     if(f.t==='check')o[f.k]=el.checked;
@@ -4255,6 +4279,7 @@ function saveEditor(){
     else if(f.t==='date'&&f.min)o[f.k]=pmClampDate(el.value);
     else o[f.k]=el.value;
   });
+  sc.fields.forEach(f=>{if(f.t==='msmulti')o[f.single]=(o[f.k]||[])[0]||''});   // první milník zůstává i v poli ms
   if(edCtx.key==='project'){ project=o; persistMeta(); }
   else{
     const arr=sc.arr();
@@ -10917,7 +10942,7 @@ const PM_HELP={
  'question.status':'Stav otázky\nNezahájeno – nikdo na ní zatím nepracuje. Probíhá podle plánu – řeší se a odpověď se stihne do termínu. Ohroženo – hrozí, že se do termínu neodpoví (chybí podklad nebo člověk), zatím nic neblokuje. Blokováno – odpověď nelze získat, dokud se nevyřeší jiná věc. Přeplánováno – změnil se termín nebo způsob řešení. Dokončeno – odpověď je potvrzená a zapsaná.\nDopad: otázka, která není dokončená a má vyplněný milník v poli „Blokuje milník“, se počítá mezi blokující otázky tohoto milníku. Po dokončení se přestane počítat.',
  'question.prio':'Priorita otázky\nKritická – bez odpovědi se zastaví milník nebo další práce (řešit do týdne). Vysoká – ovlivní termín, rozsah nebo rozpočet (řešit do dalšího jednání). Běžná – upřesnění bez dopadu na termíny.\nDopad: podle priority (a pak podle termínu) se řadí otázky a vybírá se ta, která se ukáže na nástěnce jako nejpalčivější. Priorita je také barevný štítek u otázky.',
  'question.due':'Termín\nDo kdy má být otázka zodpovězena.\nDopad: otázka po termínu, která není dokončená, se zvýrazní červeně.',
- 'question.ms':'Blokuje milník\nMilník, který nelze splnit, dokud na otázku není odpověď.\nDopad: otázka se započítá do blokujících otázek tohoto milníku (nástěnka, milníková nástěnka).',
+ 'question.mss':'Blokuje milníky\nMilníky, které nelze splnit, dokud na otázku není odpověď. Lze vybrat více milníků.\nDopad: otázka se započítá do blokujících otázek každého z těchto milníků (nástěnka, milníková nástěnka).',
  'question.conf':'Jistota odpovědi\nJak spolehlivá je dosavadní odpověď, v procentech. 0–30 % je domněnka, 40–70 % předběžná odpověď podložená jen částečně, 80–100 % potvrzeno důkazem nebo schváleno.\nDopad: ukazuje se jako pruh u otázky. Při uzavření otázky tlačítkem „Vyřešeno“ se nastaví na 90 %.',
  'question.evidence':'Potřebné důkazy\nCo je třeba doložit, aby šla otázka uzavřít – stanovisko, dokument, data nebo rozhodnutí. Více položek oddělte středníkem.\nDopad: jen informativní. Na nástěnce se u otázky ukazuje první z nich.',
  'question.answer':'Aktuální odpověď\nNejlepší dosavadní odpověď, i předběžná – nejlépe s datem a zdrojem. Po uzavření otázky je to konečná odpověď.\nDopad: jen informativní, ukazuje se v logu otázek.',
