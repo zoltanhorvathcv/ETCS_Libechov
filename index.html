@@ -2814,8 +2814,8 @@ function renderMeetings(){
         ${m.minClosed?'<span class="chip ok" style="margin-left:auto"><span class="dot"></span>Zápis uzavřen</span>':m.planned?'<span class="chip idle" style="margin-left:auto">Plánováno</span>':''}
       </div>
       <p>${m.sum}</p>
-      <div class="m-stats">${(()=>{const it=mtgItems(m),n=it.dec.length+it.tk.length+it.qn.length+it.rk.length,c=(a,b)=>n?a:b;
-        return `<span><b>${c(it.dec.length,m.dec)}</b> rozhodnutí</span><span><b>${c(it.qn.length,m.q)}</b> otázky</span><span><b>${c(it.tk.length,m.tasks)}</b> úkoly</span>`+(it.rk.length?`<span><b>${it.rk.length}</b> rizika</span>`:'')})()}
+      <div class="m-stats">${(()=>{const it=mtgItems(m),qn=new Set(mtgQs(m).concat(it.qn).map(q=>q.id)).size,n=it.dec.length+it.tk.length+qn+it.rk.length,c=(a,b)=>n?a:b;
+        return `<span><b>${c(it.dec.length,m.dec)}</b> rozhodnutí</span><span><b>${c(qn,m.q)}</b> otázky</span><span><b>${c(it.tk.length,m.tasks)}</b> úkoly</span>`+(it.rk.length?`<span><b>${it.rk.length}</b> rizika</span>`:'')})()}
         <span style="margin-left:auto" class="avatars">${(m.parts||[]).map(av).join('')}</span></div>
       ${mtgProgHTML(m)}
       ${mtgMinHTML(m)}
