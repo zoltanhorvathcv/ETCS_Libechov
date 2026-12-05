@@ -159,6 +159,8 @@ body.in-app .app{display:grid}
 .m-min{font-size:12.5px;line-height:1.55;color:var(--text2);white-space:pre-wrap;max-height:220px;overflow:auto}
 .m-btns{display:flex;flex-wrap:wrap;gap:6px}
 .rims-row{display:grid;grid-template-columns:minmax(150px,1fr) 28px;gap:8px;margin-bottom:10px;align-items:start}.rims-row.pz{grid-template-columns:minmax(150px,1fr) 150px 150px 28px}.rims-row textarea{grid-column:1/-1;min-height:56px}.rims-row .x{background:none;border:0;color:var(--text3);cursor:pointer;font-size:14px;padding:6px 0}
+.dict-btn{position:fixed;z-index:99999;display:none;width:32px;height:32px;align-items:center;justify-content:center;border-radius:50%;border:1px solid var(--border);background:var(--bg2,#1b2233);color:var(--text,#fff);font-size:15px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.35);padding:0}
+.dict-btn:hover{border-color:var(--accent)}.dict-btn.on{background:#d13b3b;border-color:#d13b3b;animation:dictpulse 1.3s infinite}@keyframes dictpulse{0%{box-shadow:0 0 0 0 rgba(209,59,59,.55)}100%{box-shadow:0 0 0 12px rgba(209,59,59,0)}}
 .chips-host{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:34px}
 .ed-hint{font-size:11.5px;line-height:1.45;color:var(--text3);margin-top:6px;min-height:1em}
 .pm-i{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;margin-left:5px;border:1.2px solid var(--text3);
@@ -13031,6 +13033,65 @@ window.addEventListener('message',e=>{
     else if(d.t==='pmx-bye')pmxClosed();
   }
 });
+/* ---- diktování do textových polí (čeština) ----
+   U zaostřeného víceřádkového pole se objeví tlačítko 🎤. Rozpoznání řeči provádí prohlížeč (Chrome/Edge — zvuk zpracovává jeho
+   služba, vyžaduje internet a povolení mikrofonu); aplikace žádný zvuk neukládá ani neposílá nikam jinam. Text se vloží na místo kurzoru. */
+const DICT={rec:null,on:false,el:null,btn:null,stopping:false};
+const dictSupported=()=>!!(window.SpeechRecognition||window.webkitSpeechRecognition);
+function dictBtn(){
+  if(DICT.btn)return DICT.btn;
+  const b=document.createElement('button'); b.type='button'; b.id='dict-btn'; b.className='dict-btn';
+  b.title='Diktovat do tohoto pole (česky). Rozpoznání řeči provádí váš prohlížeč — zvuk zpracovává jeho služba, vyžaduje internet a povolení mikrofonu.';
+  b.textContent='🎤';
+  b.addEventListener('mousedown',e=>e.preventDefault());          // pole nesmí ztratit kurzor
+  b.addEventListener('click',()=>DICT.on?dictStop():dictStart());
+  document.body.appendChild(b); DICT.btn=b; return b;
+}
+function dictPlace(){
+  const el=DICT.el, b=dictBtn();
+  if(!el||!document.body.contains(el)){if(DICT.on)dictStop();b.style.display='none';return}
+  const r=el.getBoundingClientRect(), vis=r.width>40&&r.height>20&&r.bottom>0&&r.top<innerHeight&&getComputedStyle(el).visibility!=='hidden';
+  if(!vis){b.style.display='none';return}
+  b.style.display='flex'; b.style.left=Math.max(4,Math.min(innerWidth-36,r.right-36))+'px'; b.style.top=Math.max(4,Math.min(innerHeight-36,r.bottom-36))+'px';
+}
+function dictStart(){
+  if(!dictSupported()){toast('Diktování tento prohlížeč nepodporuje — použijte Chrome nebo Edge (nebo diktování Windows: klávesy Win + H)');return}
+  const el=DICT.el; if(!el)return;
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition, rec=new SR();
+  rec.lang='cs-CZ'; rec.continuous=true; rec.interimResults=false;
+  rec.onresult=ev=>{
+    for(let i=ev.resultIndex;i<ev.results.length;i++){
+      if(!ev.results[i].isFinal)continue;
+      let t=ev.results[i][0].transcript.trim(); if(!t)continue;
+      const a=el.selectionStart==null?el.value.length:el.selectionStart, z=el.selectionEnd==null?a:el.selectionEnd, before=el.value.slice(0,a);
+      if(before&&!/\s$/.test(before))t=' '+t;
+      el.setRangeText(t,a,z,'end'); el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+  };
+  rec.onerror=e=>{
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){DICT.stopping=true;toast('Prohlížeč nemá povolený mikrofon — povolte ho u adresy aplikace (ikona zámku v adresním řádku)')}
+    else if(e.error==='network'){DICT.stopping=true;toast('Rozpoznání řeči nemá spojení se službou prohlížeče — zkontrolujte internet')}
+  };
+  rec.onend=()=>{                       // prohlížeč ukončí poslech po delším tichu — pokud diktování neskončilo, naváže
+    if(DICT.on&&!DICT.stopping&&DICT.rec===rec){try{rec.start();return}catch(e){}}
+    DICT.on=false; DICT.rec=null; DICT.stopping=false; dictBtn().classList.remove('on'); dictBtn().textContent='🎤';
+  };
+  DICT.rec=rec; DICT.on=true; DICT.stopping=false;
+  try{rec.start()}catch(e){DICT.on=false;DICT.rec=null;return}
+  dictBtn().classList.add('on'); dictBtn().textContent='⏹'; el.focus();
+}
+function dictStop(){
+  DICT.stopping=true; DICT.on=false;
+  if(DICT.rec){try{DICT.rec.stop()}catch(e){}}
+  dictBtn().classList.remove('on'); dictBtn().textContent='🎤';
+}
+document.addEventListener('focusin',e=>{
+  const t=e.target;
+  if(t&&t.tagName==='TEXTAREA'&&!t.readOnly&&!t.disabled&&t.id!=='dict-btn'){if(DICT.on&&DICT.el!==t)dictStop();DICT.el=t;dictPlace()}
+  else if(t!==DICT.btn&&!DICT.on){DICT.el=null;dictPlace()}
+});
+addEventListener('scroll',()=>{if(DICT.el)dictPlace()},true); addEventListener('resize',()=>{if(DICT.el)dictPlace()});
+setInterval(()=>{if(DICT.el)dictPlace()},600);
 window.addEventListener('pagehide',()=>{if(PMX.win&&!PMX.win.closed){try{PMX.win.close()}catch(e){}}});
 boot();
 </script>
